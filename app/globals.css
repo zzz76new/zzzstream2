@@ -1,5 +1,53 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: light;
+  --bg-canvas: #f6f5f3;
+  --bg-header: rgba(255, 255, 255, 0.95);
+  --bg-sidebar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #efedea;
+  --bg-control: #ebe8e3;
+  --bg-control-hover: #dfdbd4;
+  --border-subtle: #e4e2dd;
+  --border-strong: #cfcbc3;
+  --text-primary: #141413;
+  --text-secondary: #3f3f46;
+  --text-muted: #52525b;
+  --accent: #c8000f;
+  --accent-solid: #b90d1c;
+  --accent-solid-hover: #990a16;
+  --accent-soft-bg: rgba(185, 13, 28, 0.1);
+  --accent-soft-border: rgba(185, 13, 28, 0.35);
+  --accent-soft-text: #9f0b18;
+  --focus-ring: #b90d1c;
+  --overlay-backdrop: rgba(15, 15, 14, 0.72);
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-canvas: #0d0d0c;
+  --bg-header: rgba(19, 19, 19, 0.95);
+  --bg-sidebar: #0d0d0c;
+  --bg-surface: #1c1b1b;
+  --bg-surface-hover: #262525;
+  --bg-control: #27272a;
+  --bg-control-hover: #3f3f46;
+  --border-subtle: #2a2a2a;
+  --border-strong: #353534;
+  --text-primary: #f5f5f5;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --accent: #e10111;
+  --accent-solid: #b90d1c;
+  --accent-solid-hover: #d41122;
+  --accent-soft-bg: rgba(225, 1, 17, 0.16);
+  --accent-soft-border: rgba(225, 1, 17, 0.42);
+  --accent-soft-text: #ffb4aa;
+  --focus-ring: #ff817b;
+  --overlay-backdrop: rgba(10, 10, 10, 0.88);
+}
+
 @layer utilities {
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
@@ -11,6 +59,12 @@
 }
 
 body {
-  background-color: #0d0d0c;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: var(--accent-solid);
   color: #ffffff;
 }

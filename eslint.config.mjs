@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The updater downloads and verifies this prebuilt third-party bundle.
+    "public/vendor/hls.light-*.js",
   ]),
 ]);
 

@@ -1,0 +1,8 @@
+{
+  "path": "/vendor/hls.light-1.7.4.js",
+  "integrity": "sha256-SCzMs6IkVU9k2MLPDTNduko4Gb23Jq+/3f4V3kwnfYI=",
+  "mirrors": [
+    "https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.light.min.js",
+    "https://unpkg.com/hls.js@1.7.4/dist/hls.light.min.js"
+  ]
+}

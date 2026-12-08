@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/public/vendor/hls.light-1.7.4.js
 /.pnp
 .pnp.*
 .yarn/*
