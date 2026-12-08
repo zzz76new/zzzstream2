@@ -11,10 +11,11 @@ const controlStyle = 'min-h-11 rounded-lg border border-[var(--border-strong)] b
 function EmbeddedPlayback({ embed, target, failed }: { embed: string; target: WatchTarget; failed: boolean }) {
   const saved = useSyncExternalStore(subscribeHistory, () => resumeSeconds(target), () => 0);
   const [notice, setNotice] = useState('');
+  const { source, slug, title, poster, episode, episodeName } = target;
 
   useEffect(() => {
-    rememberOpenedEpisode(target);
-  }, [target]);
+    rememberOpenedEpisode({ source, slug, title, poster, episode, episodeName });
+  }, [source, slug, title, poster, episode, episodeName]);
 
   function saveManually(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,8 +34,10 @@ function EmbeddedPlayback({ embed, target, failed }: { embed: string; target: Wa
     <>
       <SafePlayer embedUrl={embed} title={target.title} />
       <p className="text-sm text-[var(--text-secondary)]">
-        {failed ? 'Đã chuyển sang nguồn dự phòng. ' : ''}
-        {saved > 0 ? `Mốc đã lưu ${formatWatchTime(saved)}. Tua đến mốc này trong trình phát.` : 'Nguồn nhúng cần lưu mốc thủ công.'}
+        {failed ? 'Đã chuyển sang nguồn dự phòng (iframe). ' : ''}
+        {saved > 0
+          ? `Đã mở ${episodeName} · Mốc đã lưu ${formatWatchTime(saved)}. Tua đến mốc này trong trình phát.`
+          : `Đã mở ${episodeName}. Nguồn nhúng bên thứ ba không cho đọc thời gian phát tự động — bạn có thể lưu mốc thủ công bên dưới.`}
       </p>
       <form onSubmit={saveManually} className="flex flex-wrap items-center gap-2">
         <input name="watch-time" aria-label="Mốc đang xem" placeholder="Ví dụ 12:34" required

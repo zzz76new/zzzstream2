@@ -1,4 +1,6 @@
+import { connection } from 'next/server';
 import { getMovies } from '@/lib/api';
+import ContinueWatchingSection from '@/components/ContinueWatchingSection';
 import MovieGrid from './MovieGrid';
 
 const sections = [
@@ -8,11 +10,13 @@ const sections = [
 ];
 
 export default async function HomePage() {
+  await connection();
   const results = await Promise.allSettled(sections.map(({ type }) => getMovies(type)));
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-10 p-4 sm:p-6 lg:p-8">
       <h1 className="sr-only">Trang chủ StreamX</h1>
+      <ContinueWatchingSection />
       {sections.map(({ title, type }, index) => {
         const result = results[index];
         const movies = result.status === 'fulfilled' ? result.value.slice(0, 12) : [];

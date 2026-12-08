@@ -8,7 +8,7 @@ type HlsInstance = {
 };
 
 type HlsConstructor = {
-  new (options: { enableWorker: boolean }): HlsInstance;
+  new (options: { enableWorker: boolean; startPosition?: number }): HlsInstance;
   isSupported: () => boolean;
   Events: { ERROR: string };
 };

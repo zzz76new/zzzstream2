@@ -23,21 +23,50 @@ function storageKey(target: Pick<WatchTarget, 'source' | 'slug'>) {
   return prefix + target.source + ':' + target.slug;
 }
 
-function decodeEntry(value: string | null) {
+function decodeEntry(value: string | null): WatchEntry | null {
   if (!value) return null;
   try {
-    const entry = JSON.parse(value) as WatchEntry | null;
-    if (entry && (entry.source === 'kkphim' || entry.source === 'nguonc')
-      && typeof entry.slug === 'string' && typeof entry.title === 'string'
-      && typeof entry.poster === 'string' && typeof entry.episode === 'string'
-      && typeof entry.episodeName === 'string'
-      && (entry.seconds === null || (Number.isFinite(entry.seconds) && entry.seconds >= 0))
-      && Number.isFinite(entry.duration) && entry.duration >= 0
-      && Number.isFinite(entry.updatedAt) && typeof entry.finished === 'boolean') return entry;
+    const raw = JSON.parse(value) as Partial<WatchEntry> | null;
+    if (
+      !raw ||
+      (raw.source !== 'kkphim' && raw.source !== 'nguonc') ||
+      typeof raw.slug !== 'string' || !raw.slug.trim() ||
+      typeof raw.title !== 'string' || !raw.title.trim() ||
+      typeof raw.episode !== 'string' || !raw.episode.trim()
+    ) {
+      return null;
+    }
+
+    const seconds =
+      raw.seconds === null || raw.seconds === undefined
+        ? null
+        : Number.isFinite(raw.seconds) && raw.seconds >= 0
+          ? Math.floor(raw.seconds)
+          : null;
+    const duration =
+      typeof raw.duration === 'number' && Number.isFinite(raw.duration) && raw.duration > 0
+        ? Math.floor(raw.duration)
+        : 0;
+    const updatedAt =
+      typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) && raw.updatedAt > 0
+        ? raw.updatedAt
+        : 0;
+
+    return {
+      source: raw.source,
+      slug: raw.slug.trim(),
+      title: raw.title.trim(),
+      poster: typeof raw.poster === 'string' ? raw.poster : '',
+      episode: raw.episode.trim(),
+      episodeName: typeof raw.episodeName === 'string' && raw.episodeName.trim() ? raw.episodeName.trim() : raw.episode.trim(),
+      seconds,
+      duration,
+      finished: Boolean(raw.finished),
+      updatedAt,
+    };
   } catch {
     return null;
   }
-  return null;
 }
 
 export function resumeSeconds(target: WatchTarget) {
@@ -74,11 +103,13 @@ export function rememberOpenedEpisode(target: WatchTarget) {
 
 export function saveWatchPosition(target: WatchTarget, seconds: number, duration: number, finished: boolean) {
   if (!Number.isFinite(seconds) || seconds < 1) return false;
+  const safeDuration = Number.isFinite(duration) && duration > 0 ? Math.floor(duration) : 0;
+  const isFinished = finished || (safeDuration > 60 && seconds >= safeDuration - 15);
   return writeEntry({
     ...target,
     seconds: Math.floor(seconds),
-    duration: Number.isFinite(duration) && duration > 0 ? Math.floor(duration) : 0,
-    finished,
+    duration: safeDuration,
+    finished: isFinished,
     updatedAt: Date.now(),
   });
 }
@@ -90,7 +121,7 @@ export function parseWatchTime(value: string) {
   return seconds > 0 ? seconds : null;
 }
 
-export function historySnapshot() {
+export function historySnapshot(): string {
   try {
     const entries: WatchEntry[] = [];
     for (let index = 0; index < localStorage.length; index++) {
@@ -106,8 +137,39 @@ export function historySnapshot() {
   }
 }
 
+export function pendingHistorySnapshot(): string | null {
+  return null;
+}
+
 export function emptyHistorySnapshot() {
   return '[]';
+}
+
+export function parseHistorySnapshot(snapshot: string | null): WatchEntry[] {
+  if (!snapshot) return [];
+  try {
+    const parsed = JSON.parse(snapshot);
+    return Array.isArray(parsed) ? (parsed as WatchEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function watchProgressPercent(entry: WatchEntry): number | null {
+  if (entry.finished) return 100;
+  if (entry.seconds !== null && entry.seconds > 0 && entry.duration > 0) {
+    return Math.min(100, Math.max(2, Math.round((entry.seconds / entry.duration) * 100)));
+  }
+  return null;
+}
+
+export function formatEntryProgress(entry: WatchEntry): string {
+  const ep = entry.episodeName || entry.episode;
+  if (entry.finished) return ep ? `${ep} · Đã xem hết` : 'Đã xem hết';
+  if (entry.seconds !== null && entry.seconds > 0) {
+    return ep ? `${ep} · ${formatWatchTime(entry.seconds)}` : formatWatchTime(entry.seconds);
+  }
+  return ep ? `Đã mở ${ep}` : 'Đã mở phim';
 }
 
 export function subscribeHistory(onChange: () => void) {

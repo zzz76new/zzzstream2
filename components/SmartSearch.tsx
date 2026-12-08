@@ -8,9 +8,11 @@ import { AlertCircle, Film, Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { movieHref } from '@/lib/movieLinks';
 import type { UnifiedMovie } from '@/types/movie';
 
+const searchErrorMessage = 'Tạm thời không tải được gợi ý từ nguồn phim.';
+
 export default function SmartSearch() {
   const [query, setQuery] = useState('');
-  const [result, setResult] = useState<{ term: string; items: UnifiedMovie[]; error?: boolean }>();
+  const [result, setResult] = useState<{ term: string; items: UnifiedMovie[]; error?: string }>();
   const [retryCount, setRetryCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -20,7 +22,7 @@ export default function SmartSearch() {
   const requestKey = `${term}#${retryCount}`;
   const loading = term.length >= 2 && result?.term !== requestKey;
   const items = result?.term === requestKey ? result.items : [];
-  const hasError = result?.term === requestKey && Boolean(result.error);
+  const error = result?.term === requestKey ? result.error : undefined;
   const showDropdown = isOpen && term.length >= 2;
 
   useEffect(() => {
@@ -38,11 +40,15 @@ export default function SmartSearch() {
       try {
         const params = new URLSearchParams({ keyword: term });
         const response = await fetch(`/api/movies?${params}`, { signal: controller.signal });
-        if (!response.ok) throw new Error('Search unavailable');
-        const data: { items: UnifiedMovie[] } = await response.json();
-        if (!controller.signal.aborted) setResult({ term: requestKey, items: data.items });
+        const data: { items?: UnifiedMovie[]; error?: string } = await response.json();
+        if (controller.signal.aborted) return;
+        if (response.ok && Array.isArray(data.items)) {
+          setResult({ term: requestKey, items: data.items });
+        } else {
+          setResult({ term: requestKey, items: [], error: data.error ?? searchErrorMessage });
+        }
       } catch {
-        if (!controller.signal.aborted) setResult({ term: requestKey, items: [], error: true });
+        if (!controller.signal.aborted) setResult({ term: requestKey, items: [], error: searchErrorMessage });
       }
     }, 300);
 
@@ -114,18 +120,18 @@ export default function SmartSearch() {
       {showDropdown && (
         <div
           id={suggestionsId}
-          className="fixed inset-x-3 top-[64px] z-50 max-h-[min(400px,65dvh)] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl sm:absolute sm:inset-x-0 sm:top-full sm:mt-2"
+          className="liquid-glass fixed inset-x-3 top-[64px] z-50 max-h-[min(400px,65dvh)] overflow-y-auto rounded-2xl sm:absolute sm:inset-x-0 sm:top-full sm:mt-2"
         >
           {loading ? (
             <p role="status" className="flex items-center gap-2.5 p-3.5 text-sm text-[var(--text-secondary)]">
               <Loader2 className="size-4 shrink-0 text-[var(--accent)] motion-safe:animate-spin" aria-hidden="true" />
               <span>Đang tìm phim…</span>
             </p>
-          ) : hasError ? (
+          ) : error ? (
             <div role="alert" className="p-3.5 space-y-2.5">
               <p className="flex items-start gap-2 text-sm text-[var(--accent-soft-text)]">
                 <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Tạm thời không tải được gợi ý từ nguồn phim.</span>
+                <span>{error}</span>
               </p>
               <button
                 type="button"
