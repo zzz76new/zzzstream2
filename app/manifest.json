@@ -1,0 +1,20 @@
+{
+  "background_color": "#ffffff",
+  "description": "Xem phim online mọi lúc mọi nơi hoàn toàn free",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "StreamX by Z",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "StreamX",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "type": "image/x-icon",
+      "sizes": "16x16 32x32 48x48"
+    }
+  ],
+  "id": "/"
+}
