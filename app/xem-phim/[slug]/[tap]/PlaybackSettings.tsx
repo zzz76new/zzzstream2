@@ -1,5 +1,5 @@
 import { Settings2 } from 'lucide-react';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 
 export const rates = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -9,7 +9,7 @@ export type MediaOptions = {
   onSelect: (index: number) => void;
 };
 
-export default function PlaybackSettings({ open, onToggle, rate, onRate, quality, audio, subtitles }: {
+export default function PlaybackSettings({ open, onToggle, rate, onRate, quality, audio, subtitles, sourceControls }: {
   open: boolean;
   onToggle: () => void;
   rate: number;
@@ -17,6 +17,7 @@ export default function PlaybackSettings({ open, onToggle, rate, onRate, quality
   quality: MediaOptions;
   audio: MediaOptions;
   subtitles: MediaOptions;
+  sourceControls?: ReactNode;
 }) {
   const id = useId();
   const groups = [
@@ -45,6 +46,7 @@ export default function PlaybackSettings({ open, onToggle, rate, onRate, quality
             </select>
           </label>
         ))}
+        {sourceControls}
       </div>}
     </div>
   );

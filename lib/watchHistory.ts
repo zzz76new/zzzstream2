@@ -19,6 +19,35 @@ export interface WatchEntry extends WatchTarget {
 
 const prefix = 'streamx:watch:v1:';
 const changeEvent = 'streamx:watch-change';
+const completedPrefix = 'streamx:completed:v1:';
+
+function completedKey(target: Pick<WatchTarget, 'source' | 'slug'>, server?: string) {
+  return completedPrefix + JSON.stringify([target.source, target.slug, server ?? '']);
+}
+
+export function completedEpisodes(target: Pick<WatchTarget, 'source' | 'slug'>, server?: string): string {
+  try {
+    const value = localStorage.getItem(completedKey(target, server)) ?? '[]';
+    return Array.isArray(JSON.parse(value)) ? value : '[]';
+  }
+  catch { return '[]'; }
+}
+
+export function markEpisodeCompleted(target: WatchTarget) {
+  try {
+    const episodes = JSON.parse(completedEpisodes(target, target.server)) as string[];
+    if (!episodes.includes(target.episode)) {
+      localStorage.setItem(completedKey(target, target.server), JSON.stringify([...episodes, target.episode]));
+      window.dispatchEvent(new Event(changeEvent));
+    }
+  } catch {
+    // Watch history may be unavailable in this browser.
+  }
+}
+
+export function restartWatchPosition(target: WatchTarget) {
+  return writeEntry({ ...target, seconds: null, duration: 0, finished: false, updatedAt: Date.now() });
+}
 
 function storageKey(target: Pick<WatchTarget, 'source' | 'slug'>) {
   return prefix + target.source + ':' + target.slug;

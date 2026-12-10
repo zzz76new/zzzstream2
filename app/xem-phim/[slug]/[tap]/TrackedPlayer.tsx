@@ -1,20 +1,24 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { loadHls, type HlsInstance } from '@/lib/hlsPlayer';
 import PlaybackControls from './PlaybackControls';
 import {
   formatWatchTime,
+  markEpisodeCompleted,
   rememberOpenedEpisode,
   resumeSeconds,
+  restartWatchPosition,
   saveWatchPosition,
   type WatchTarget,
 } from '@/lib/watchHistory';
 
-export default function TrackedPlayer({ url, target, nextHref, onError }: {
+export default function TrackedPlayer({ url, target, nextHref, backHref, sourceControls, onError }: {
   url: string;
   target: WatchTarget;
   nextHref?: string;
+  backHref: string;
+  sourceControls?: ReactNode;
   onError: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -135,6 +139,7 @@ export default function TrackedPlayer({ url, target, nextHref, onError }: {
     }
 
     function ended() {
+      markEpisodeCompleted(currentTarget);
       finished = true;
       restored = true;
       lastSavedSecond = -1;
@@ -238,9 +243,30 @@ export default function TrackedPlayer({ url, target, nextHref, onError }: {
     };
   }, [url, source, slug, title, poster, episode, episodeName, server]);
 
+  useEffect(() => {
+    if (resumedFrom <= 0) return;
+    const timer = window.setTimeout(() => setResumedFrom(0), 9000);
+    return () => window.clearTimeout(timer);
+  }, [resumedFrom]);
+
   return (
     <div className="space-y-2">
       <PlaybackControls videoRef={videoRef} frameRef={frameRef} title={title} episode={episodeName} nextHref={nextHref}
+        backHref={backHref} sourceControls={sourceControls}
+        resumeNotice={resumedFrom > 0 && (
+          <div className="streamx-resume-panel">
+            <span role="status">Tiếp tục từ {formatWatchTime(resumedFrom)}</span>
+            <button type="button" onClick={() => {
+              const video = videoRef.current;
+              if (!video) return;
+              try {
+                video.currentTime = 0;
+                cancelResumeRef.current?.();
+                restartWatchPosition(target);
+              } catch { /* The media source may have just become unavailable. */ }
+            }}>Xem từ đầu</button>
+          </div>
+        )}
         onManualSeek={() => cancelResumeRef.current?.()}
         quality={{ options: tracks.quality, selected: qualityIndex, onSelect: (index) => {
           if (!hlsRef.current) return;
@@ -258,11 +284,6 @@ export default function TrackedPlayer({ url, target, nextHref, onError }: {
           className="streamx-player-video"
         />
       </PlaybackControls>
-      {resumedFrom > 0 && (
-        <p role="status" className="text-xs text-[var(--text-muted)]">
-          Đã khôi phục vị trí xem từ {formatWatchTime(resumedFrom)}.
-        </p>
-      )}
     </div>
   );
 }

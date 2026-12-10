@@ -15,7 +15,7 @@ export default function SafePlayer({ embedUrl, title }: SafePlayerProps) {
   }
 
   return (
-    <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-[var(--border-subtle)] shadow-lg">
+    <div className="streamx-embedded-frame relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-[var(--border-subtle)] shadow-lg">
       <iframe
         src={embedUrl}
         title={title || 'Trình phát phim'}

@@ -11,7 +11,12 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 };
 
-export const viewport: Viewport = { viewportFit: 'cover' };
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#0d0d0c',
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -19,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200">
         <BrandIntro />
         <Sidebar />
-        <div className="min-w-0 pb-28 lg:pb-0 lg:pl-60">
+        <div className="w-full min-w-0 max-w-full pb-28 lg:pb-0 lg:pl-60">
           <Navbar />
           <div className="pb-[env(safe-area-inset-bottom)] lg:pb-0">{children}</div>
         </div>

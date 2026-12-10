@@ -15,7 +15,7 @@ export default function Navbar() {
   }, [isDark]);
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[var(--bg-header)] border-b border-[var(--border-subtle)] px-3 sm:px-6 py-2 transition-colors duration-200">
+    <header className="streamx-page-gutters sticky top-0 z-40 w-full max-w-full bg-[var(--bg-header)] border-b border-[var(--border-subtle)] py-2 transition-colors duration-200">
       <div className="flex md:grid md:grid-cols-12 items-center justify-between w-full max-w-[1440px] mx-auto gap-2 sm:gap-4 min-w-0">
         {/* BÊN TRÁI: Thương hiệu "Design by Van Tin" */}
         <div className="md:col-span-3 flex items-center justify-start shrink-0">

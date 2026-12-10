@@ -68,7 +68,7 @@ export default function SmartSearch() {
   return (
     <div
       ref={searchRef}
-      className="relative w-full max-w-xl"
+      className="relative w-full min-w-0 max-w-xl"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
       }}
@@ -120,7 +120,7 @@ export default function SmartSearch() {
       {showDropdown && (
         <div
           id={suggestionsId}
-          className="liquid-glass fixed inset-x-3 top-[64px] z-50 max-h-[min(400px,65dvh)] overflow-y-auto rounded-2xl sm:absolute sm:inset-x-0 sm:top-full sm:mt-2"
+          className="streamx-search-suggestions liquid-glass fixed top-[64px] z-50 min-w-0 max-h-[min(400px,65dvh)] overflow-y-auto rounded-2xl sm:absolute sm:top-full sm:mt-2"
         >
           {loading ? (
             <p role="status" className="flex items-center gap-2.5 p-3.5 text-sm text-[var(--text-secondary)]">
@@ -189,7 +189,7 @@ export default function SmartSearch() {
               <button
                 type="button"
                 onClick={() => submitSearch()}
-                className="min-h-11 w-full px-3 text-sm font-semibold text-[var(--accent-soft-text)] hover:bg-[var(--bg-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] transition-colors"
+                className="min-h-11 w-full wrap-anywhere px-3 text-sm font-semibold text-[var(--accent-soft-text)] hover:bg-[var(--bg-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] transition-colors"
               >
                 Xem kết quả cho “{term}”
               </button>

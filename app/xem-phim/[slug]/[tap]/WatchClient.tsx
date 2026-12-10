@@ -8,7 +8,7 @@ import TrackedPlayer from './TrackedPlayer';
 
 const controlStyle = 'min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-control)] px-4 text-sm font-medium hover:bg-[var(--bg-control-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
 
-function EmbeddedPlayback({ embed, target, failed }: { embed: string; target: WatchTarget; failed: boolean }) {
+function EmbeddedPlayback({ embed, target }: { embed: string; target: WatchTarget }) {
   const saved = useSyncExternalStore(subscribeHistory, () => resumeSeconds(target), () => 0);
   const [notice, setNotice] = useState('');
   const { source, slug, title, poster, episode, episodeName, server } = target;
@@ -33,13 +33,12 @@ function EmbeddedPlayback({ embed, target, failed }: { embed: string; target: Wa
   return (
     <>
       <SafePlayer embedUrl={embed} title={target.title} />
-      <p className="text-sm text-[var(--text-secondary)]">
-        {failed ? 'Đã chuyển sang nguồn dự phòng (iframe). ' : ''}
+      <p className="streamx-watch-support text-sm text-[var(--text-secondary)]">
         {saved > 0
           ? `Đã mở ${episodeName} · Mốc đã lưu ${formatWatchTime(saved)}. Tua đến mốc này trong trình phát.`
           : `Đã mở ${episodeName}. Nguồn nhúng bên thứ ba không cho đọc thời gian phát tự động — bạn có thể lưu mốc thủ công bên dưới.`}
       </p>
-      <form onSubmit={saveManually} className="flex flex-wrap items-center gap-2">
+      <form onSubmit={saveManually} className="streamx-watch-support flex flex-wrap items-center gap-2">
         <input name="watch-time" aria-label="Mốc đang xem" placeholder="Ví dụ 12:34" required
           className="min-h-11 w-36 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-base focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]" />
         <button type="submit" className={controlStyle}>Lưu mốc xem</button>
@@ -49,27 +48,15 @@ function EmbeddedPlayback({ embed, target, failed }: { embed: string; target: Wa
   );
 }
 
-export default function WatchClient({ target, sources, nextHref }: { target: WatchTarget; sources: UnifiedEpisode[]; nextHref?: string }) {
+export default function WatchClient({ target, sources, nextHref, backHref }: { target: WatchTarget; sources: UnifiedEpisode[]; nextHref?: string; backHref: string }) {
   const [selected, setSelected] = useState(0);
   const [embedded, setEmbedded] = useState(false);
   const [failed, setFailed] = useState(false);
   const { embed, m3u8 } = sources[selected];
 
-  const handleError = useCallback(() => {
-    setFailed(true);
-    setEmbedded(true);
-  }, []);
-
-  return (
-    <div className="space-y-3">
-      {m3u8 && !embedded ? (
-        <TrackedPlayer key={selected} url={m3u8} target={target} nextHref={nextHref} onError={handleError} />
-      ) : embed ? (
-        <EmbeddedPlayback key={selected} embed={embed} target={target} failed={failed} />
-      ) : (
-        <p role="status" className="text-sm text-[var(--text-secondary)]">Tạm thời không phát được tập này.</p>
-      )}
-      <div className="flex flex-wrap gap-2">
+  const handleError = useCallback(() => setFailed(true), []);
+  const sourceControls = (
+    <>
         {sources.length > 1 && (
           <select aria-label="Máy chủ phát" value={selected} className={controlStyle}
             onChange={(event) => {
@@ -82,13 +69,39 @@ export default function WatchClient({ target, sources, nextHref }: { target: Wat
             ))}
           </select>
         )}
-        {m3u8 && (embed || failed) && (
+        {m3u8 && embed && (
           <button type="button" className={controlStyle}
             onClick={() => { setEmbedded(!embedded); setFailed(false); }}>
-            {failed ? 'Thử lại trình phát' : embedded ? 'Phát có lưu vị trí' : 'Dùng nguồn dự phòng'}
+            {embedded ? 'Phát có lưu vị trí' : 'Dùng nguồn dự phòng'}
           </button>
         )}
-      </div>
+    </>
+  );
+
+  return (
+    <div className="streamx-watch-media min-w-0 space-y-3">
+      {failed && !embedded ? (
+        <div className="streamx-watch-error">
+          <p role="alert">Tạm thời không phát được video.</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button type="button" className={controlStyle} onClick={() => setFailed(false)}>Thử lại</button>
+            {sourceControls}
+          </div>
+        </div>
+      ) : m3u8 && !embedded ? (
+        <TrackedPlayer key={selected} url={m3u8} target={target} nextHref={nextHref} backHref={backHref}
+          sourceControls={sourceControls} onError={handleError} />
+      ) : embed ? (
+        <>
+          <EmbeddedPlayback key={selected} embed={embed} target={target} />
+          <div className="streamx-watch-support streamx-source-chips">{sourceControls}</div>
+        </>
+      ) : (
+        <div className="streamx-watch-error">
+          <p role="status">Tạm thời không phát được tập này.</p>
+          {sourceControls}
+        </div>
+      )}
     </div>
   );
 }

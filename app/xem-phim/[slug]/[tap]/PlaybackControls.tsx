@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw } from 'lucide-react';
+import { ArrowLeft, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { formatWatchTime } from '@/lib/watchHistory';
 import SeekBar, { type BufferedRange } from './SeekBar';
 import VolumeControl from './VolumeControl';
 import PlaybackSettings, { rates, type MediaOptions } from './PlaybackSettings';
+import NextEpisode from './NextEpisode';
 
 type NativeAudioTrack = { enabled: boolean; label: string; language: string };
 type PlayerVideo = HTMLVideoElement & {
@@ -60,13 +61,16 @@ function trackLabel(track: { label: string; language: string }, index: number) {
   return track.label || track.language || String(index + 1);
 }
 
-export default function PlaybackControls({ videoRef, frameRef, onManualSeek, title, episode, nextHref, quality, hlsAudio, children }: {
+export default function PlaybackControls({ videoRef, frameRef, onManualSeek, title, episode, nextHref, backHref, resumeNotice, sourceControls, quality, hlsAudio, children }: {
   videoRef: RefObject<HTMLVideoElement | null>;
   frameRef: RefObject<HTMLDivElement | null>;
   onManualSeek: () => void;
   title: string;
   episode: string;
   nextHref?: string;
+  backHref: string;
+  resumeNotice?: ReactNode;
+  sourceControls?: ReactNode;
   quality: MediaOptions;
   hlsAudio: MediaOptions;
   children: ReactNode;
@@ -391,11 +395,16 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
       onPointerDown={startTap} onPointerUp={finishTap} onPointerCancel={() => { pressed.current = null; }}>
       {children}
       <div className="streamx-playback-heading">
-        <span>{title}</span><span>{episode}</span>
+        <Link href={backHref} aria-label="Quay lại chi tiết phim"><ArrowLeft aria-hidden="true" /></Link>
+        <span>{title} · {episode}</span>
       </div>
-      <button type="button" className="streamx-playback-center" aria-label={playLabel} onClick={togglePlayback}>
-        {media.paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-      </button>
+      <div className="streamx-playback-center">
+        <button type="button" aria-label="Lùi 10 giây" disabled={!media.duration} onClick={() => skip(-10)}><RotateCcw aria-hidden="true" />10</button>
+        <button type="button" className="streamx-center-play" aria-label={playLabel} onClick={togglePlayback}>
+          {media.paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+        </button>
+        <button type="button" aria-label="Tiến 10 giây" disabled={!media.duration} onClick={() => skip(10)}><RotateCw aria-hidden="true" />10</button>
+      </div>
       {(buffering || media.seeking) && <span className="streamx-playback-spinner" role="status" aria-label="Đang tải video" />}
       {feedback && (
         <div key={feedback.id} className="streamx-playback-feedback" data-action={Boolean(FeedbackIcon)} role="status">
@@ -403,24 +412,25 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
         </div>
       )}
       {notice && <p role="status" className="streamx-playback-notice">{notice}</p>}
-      {media.ended && nextHref && <Link href={nextHref} className="streamx-playback-next">Tập tiếp theo <ChevronRight aria-hidden="true" /></Link>}
+      {resumeNotice}
+      {nextHref && (media.ended || (media.duration > 0 && media.time >= Math.max(1, media.duration - 30))) && <NextEpisode href={nextHref} ended={media.ended} />}
       <div className="streamx-playback-controls" onPointerDown={reveal}>
         <SeekBar time={time} duration={media.duration} buffered={media.buffered} onSeek={seek} onStep={skip} onDragChange={(value) => { setDragging(value); reveal(); }} />
         <div className="streamx-playback-actions">
           <button type="button" className="streamx-playback-inline-play" aria-label={playLabel} onClick={togglePlayback}>
             {media.paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
           </button>
-          <button type="button" aria-label="Lùi 10 giây" disabled={!media.duration} onClick={() => skip(-10)}>
+          <button type="button" className="streamx-inline-skip" aria-label="Lùi 10 giây" disabled={!media.duration} onClick={() => skip(-10)}>
             <RotateCcw aria-hidden="true" /><span aria-hidden="true">10</span>
           </button>
-          <button type="button" aria-label="Tiến 10 giây" disabled={!media.duration} onClick={() => skip(10)}>
+          <button type="button" className="streamx-inline-skip" aria-label="Tiến 10 giây" disabled={!media.duration} onClick={() => skip(10)}>
             <RotateCw aria-hidden="true" /><span aria-hidden="true">10</span>
           </button>
           <VolumeControl volume={media.volume} muted={media.muted} onMute={toggleMute} onVolume={changeVolume} />
           <span className="streamx-playback-time">{formatWatchTime(time)} / {media.duration ? formatWatchTime(media.duration) : '—'}</span>
           <div className="streamx-playback-right">
             <PlaybackSettings open={settingsOpen} onToggle={() => { setSettingsOpen(!settingsOpen); reveal(); }} rate={media.rate} onRate={changeRate}
-              quality={quality} audio={audio}
+              quality={quality} audio={audio} sourceControls={sourceControls}
               subtitles={{ options: media.subtitleOptions, selected: media.subtitleIndex,
                 onSelect: (index) => {
                   const video = videoRef.current as PlayerVideo | null;

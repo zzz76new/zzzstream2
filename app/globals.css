@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --page-gutter: clamp(0.75rem, 3.75vw, 1rem);
+  --safe-page-gutter: max(var(--page-gutter), env(safe-area-inset-left), env(safe-area-inset-right));
   color-scheme: light;
   --bg-canvas: #f6f5f3;
   --bg-header: rgba(255, 255, 255, 0.95);
@@ -207,10 +209,28 @@ html.dark {
   }
 }
 
+*, *::before, *::after { box-sizing: border-box; }
+
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  overflow-x: clip;
+}
+
+.streamx-page-gutters,
+.streamx-watch-page { padding-inline: var(--safe-page-gutter); }
+
+.streamx-watch-page {
+  width: 100%;
+  min-width: 0;
+  max-width: min(100%, 72rem);
+  overflow-wrap: anywhere;
+}
+
+.streamx-watch-page :is(video, iframe, img, select) { max-inline-size: 100%; }
+.streamx-search-suggestions { inset-inline: var(--safe-page-gutter); }
+
+@media (min-width: 40rem) {
+  .streamx-search-suggestions { inset-inline: 0; }
 }
 
 .streamx-player {
@@ -221,6 +241,9 @@ body {
   position: relative;
   isolation: isolate;
   container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
@@ -233,6 +256,7 @@ body {
 
 .streamx-player:fullscreen {
   width: 100%;
+  max-width: none;
   height: 100%;
   aspect-ratio: auto;
   border: 0;
@@ -375,6 +399,7 @@ body {
   gap: 0.125rem;
 }
 
+.streamx-playback-actions { min-width: 0; flex-wrap: wrap; }
 .streamx-playback-right { margin-inline-start: auto; }
 
 .streamx-playback-time {
@@ -387,7 +412,7 @@ body {
 }
 
 .streamx-playback-actions button,
-.streamx-playback-center {
+.streamx-playback-center button {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -450,7 +475,7 @@ body {
   inset-inline-end: -44px;
   display: grid;
   gap: 0.4rem;
-  width: min(14.5rem, calc(100vw - 2.5rem));
+  width: min(14.5rem, calc(100cqw - var(--player-inset-left) - var(--player-inset-right)));
   max-height: min(50vh, 13rem);
   max-height: min(50vh, 13rem, calc(56.25cqw - 5.25rem));
   overflow: auto;
@@ -463,7 +488,7 @@ body {
 }
 
 .streamx-settings-panel label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.5rem; }
-.streamx-settings-panel select { min-height: 44px; width: 100%; padding: 0 0.35rem; border: 1px solid #ffffff40; border-radius: 0.35rem; background: #382b3b; }
+.streamx-settings-panel select { min-height: 44px; width: 100%; min-width: 0; padding: 0 0.35rem; border: 1px solid #ffffff40; border-radius: 0.35rem; background: #382b3b; }
 
 .streamx-playback-center,
 .streamx-playback-spinner {
@@ -474,13 +499,17 @@ body {
   translate: -50% -50%;
 }
 
-.streamx-playback-center {
-  display: none;
-  width: clamp(44px, 12cqw, 56px);
-  height: clamp(44px, 12cqw, 56px);
+.streamx-playback-center { display: none; gap: clamp(0.45rem, 3cqw, 1.25rem); }
+
+.streamx-playback-center button {
+  min-width: 48px;
+  min-height: 48px;
   border-radius: 50%;
-  background: #170d18bb;
+  background: #170d18cc;
 }
+
+.streamx-playback-center button:disabled { opacity: 0.45; }
+.streamx-playback-center button.streamx-center-play { min-width: 56px; min-height: 56px; }
 
 .streamx-playback-center svg { width: 26px; height: 26px; }
 
@@ -605,17 +634,120 @@ body {
   .streamx-seek { height: 44px; }
   .streamx-playback-center { display: inline-flex; }
   .streamx-playback-actions .streamx-playback-inline-play,
+  .streamx-playback-actions .streamx-inline-skip,
   .streamx-playback-actions .streamx-playback-pip,
   .streamx-volume-panel { display: none; }
   .streamx-playback-actions, .streamx-playback-right { gap: 0; }
+  .streamx-settings { position: static; }
+  .streamx-settings-panel { inset-inline-end: var(--player-inset-right); }
 }
 
-@media (max-width: 480px) and (orientation: portrait) {
-  .streamx-player:not(:fullscreen) { min-height: 232px; }
+.streamx-playback-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-@media (max-width: 375px) {
-  .streamx-playback-time { position: absolute; right: var(--player-inset-right); bottom: calc(100% - 3px); }
+.streamx-playback-heading a {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+
+.streamx-player[data-controls="false"]:not(:has(:focus-visible)) .streamx-playback-heading a { pointer-events: none; }
+.streamx-playback-heading a svg { width: 20px; height: 20px; }
+.streamx-playback-heading span { min-width: 0; }
+
+.streamx-watch-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  aspect-ratio: 16 / 9;
+  padding: 0.5rem;
+  background: #130e16;
+  color: #fff5fa;
+  text-align: center;
+}
+
+.streamx-resume-panel,
+.streamx-next-panel {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: max(3.1rem, env(safe-area-inset-top));
+  inset-inline-end: var(--player-inset-right);
+  max-width: calc(100% - var(--player-inset-left) - var(--player-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.35rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.55rem;
+  background: #211525ec;
+  font-size: 0.75rem;
+  color: #fff5fa;
+}
+
+.streamx-resume-panel { inset-inline: var(--player-inset-left) auto; z-index: 4; }
+.streamx-next-panel :is(a, button),
+.streamx-resume-panel button { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.35rem; font-weight: 700; }
+.streamx-next-panel a,
+.streamx-resume-panel button { color: #ffb7ca; }
+
+.streamx-source-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.streamx-source-chips > * { flex: none; }
+.streamx-episode-filters { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.streamx-episode-filters-sticky { position: sticky; top: calc(61px + env(safe-area-inset-top)); z-index: 10; background: var(--bg-canvas); }
+.streamx-episode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.streamx-episode-grid a,
+.streamx-episode-filters :is(button, select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  background: var(--bg-control);
+  color: var(--text-primary);
+}
+.streamx-episode-grid a { min-width: 0; gap: 0.25rem; text-align: center; font-weight: 650; scroll-margin-block: 9rem; }
+.streamx-episode-grid a[data-watched="true"]:not([aria-current="page"]) { color: var(--text-muted); }
+.streamx-episode-grid a[data-watched="true"]::after { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.streamx-episode-grid a[aria-current="page"], .streamx-episode-filters button[aria-pressed="true"] { background: var(--accent-solid); color: white; }
+.streamx-episodes :is(a, button, select):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
+@media (min-width: 360px) { .streamx-episode-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .streamx-episode-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); } }
+
+@media (pointer: coarse), (hover: none), (max-width: 560px) {
+  .streamx-playback-actions { flex-wrap: nowrap; }
+  .streamx-playback-time { order: -1; min-width: 0; flex-shrink: 1; margin-inline: 0; }
+  .streamx-playback-volume, .streamx-volume { margin-inline-start: auto; }
+  .streamx-playback-right { margin-inline-start: 0; }
+  .streamx-seek[data-dragging="true"] .streamx-seek-rail { transform: none; }
+  .streamx-seek-thumb { transform: translate(-50%, -50%); }
+}
+
+@media (max-width: 560px) and (orientation: portrait) {
+  .streamx-watch-media { margin-inline: calc(-1 * var(--safe-page-gutter)); }
+  .streamx-watch-media .streamx-player:not(:fullscreen),
+  .streamx-watch-media .streamx-embedded-frame { border: 0; border-radius: 0; }
+  .streamx-watch-support { padding-inline: var(--safe-page-gutter); }
+  .streamx-player:not(:fullscreen) .streamx-playback-center { z-index: 4; }
 }
 
 @media (prefers-reduced-motion: reduce) {
