@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { loadHls } from '@/lib/hlsPlayer';
+import { loadHls, type HlsInstance } from '@/lib/hlsPlayer';
+import PlaybackControls from './PlaybackControls';
 import {
   formatWatchTime,
   rememberOpenedEpisode,
@@ -10,16 +11,22 @@ import {
   type WatchTarget,
 } from '@/lib/watchHistory';
 
-export default function TrackedPlayer({ url, target, onError }: {
+export default function TrackedPlayer({ url, target, nextHref, onError }: {
   url: string;
   target: WatchTarget;
+  nextHref?: string;
   onError: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const cancelResumeRef = useRef<(() => void) | null>(null);
   const onErrorRef = useRef(onError);
+  const hlsRef = useRef<HlsInstance | null>(null);
+  const [tracks, setTracks] = useState({ quality: [] as string[], audio: [] as string[], audioIndex: -1 });
+  const [qualityIndex, setQualityIndex] = useState(-1);
   const [resumedFrom, setResumedFrom] = useState<number>(0);
 
-  const { source, slug, title, poster, episode, episodeName } = target;
+  const { source, slug, title, poster, episode, episodeName, server } = target;
 
   useEffect(() => {
     onErrorRef.current = onError;
@@ -29,7 +36,7 @@ export default function TrackedPlayer({ url, target, onError }: {
     const video = videoRef.current;
     if (!video) return;
 
-    const currentTarget: WatchTarget = { source, slug, title, poster, episode, episodeName };
+    const currentTarget: WatchTarget = { source, slug, title, poster, episode, episodeName, server };
     const initialResume = resumeSeconds(currentTarget);
 
     let disposeHls: (() => void) | undefined;
@@ -37,17 +44,25 @@ export default function TrackedPlayer({ url, target, onError }: {
     let hasPlayed = false;
     let finished = false;
     let pendingResume = initialResume > 0 ? initialResume : 0;
+    let resumeRequested = false;
     let restored = pendingResume === 0;
     let usingNative = Boolean(video.canPlayType('application/vnd.apple.mpegurl'));
     let lastSavedSecond = -1;
     let lastWrite = 0;
+
+    cancelResumeRef.current = () => {
+      pendingResume = 0;
+      restored = true;
+      finished = false;
+      setResumedFrom(0);
+    };
 
     function triggerError() {
       if (!disposed) onErrorRef.current();
     }
 
     function save(force = false) {
-      if (!restored || !hasPlayed) return;
+      if (!restored || !hasPlayed || video!.seeking) return;
       const position = video!.currentTime;
       const second = Math.floor(position);
       if (second < 1) return;
@@ -60,7 +75,7 @@ export default function TrackedPlayer({ url, target, onError }: {
     }
 
     function tryRestore() {
-      if (restored || pendingResume <= 0) return;
+      if (restored || pendingResume <= 0 || resumeRequested) return;
       const duration = video!.duration;
       if (Number.isFinite(duration) && duration > 0) {
         if (pendingResume >= duration - 2) {
@@ -70,8 +85,11 @@ export default function TrackedPlayer({ url, target, onError }: {
         }
         if (Math.abs(video!.currentTime - pendingResume) > 1.5) {
           try {
+            resumeRequested = true;
             video!.currentTime = pendingResume;
+            return;
           } catch {
+            resumeRequested = false;
             return;
           }
         }
@@ -84,11 +102,10 @@ export default function TrackedPlayer({ url, target, onError }: {
     }
 
     function onSeeked() {
-      if (!restored && pendingResume > 0 && Math.abs(video!.currentTime - pendingResume) <= 3) {
+      if (!restored && resumeRequested) {
         restored = true;
-        setResumedFrom(pendingResume);
+        if (Math.abs(video!.currentTime - pendingResume) <= 3) setResumedFrom(pendingResume);
         pendingResume = 0;
-        return;
       }
       if (restored && hasPlayed) {
         save(true);
@@ -160,7 +177,22 @@ export default function TrackedPlayer({ url, target, onError }: {
           enableWorker: false,
           startPosition: pendingResume > 0 ? pendingResume : -1,
         });
+        hlsRef.current = hls;
         disposeHls = () => hls.destroy();
+        const syncTracks = () => {
+          if (disposed) return;
+          setTracks({
+            quality: hls.levels.map(({ height, bitrate, name }, index) => {
+              const rate = bitrate > 0 ? ` · ${(bitrate / 1_000_000).toFixed(1)} Mbps` : '';
+              return (height > 0 ? `${height}p` : name || `Mức ${index + 1}`) + rate;
+            }),
+            audio: (hls.audioTracks ?? []).map(({ name, lang }, index) => name || lang || `Kênh ${index + 1}`),
+            audioIndex: hls.audioTrack,
+          });
+        };
+        for (const event of [Hls.Events.MANIFEST_PARSED, Hls.Events.LEVELS_UPDATED, Hls.Events.AUDIO_TRACKS_UPDATED, Hls.Events.AUDIO_TRACK_SWITCHED]) {
+          if (event) hls.on(event, syncTracks);
+        }
         hls.on(Hls.Events.ERROR, (_event, error) => {
           if (error.fatal && !disposed) triggerError();
         });
@@ -186,6 +218,8 @@ export default function TrackedPlayer({ url, target, onError }: {
     return () => {
       save(true);
       disposed = true;
+      cancelResumeRef.current = null;
+      hlsRef.current = null;
       video.removeEventListener('loadedmetadata', tryRestore);
       video.removeEventListener('durationchange', tryRestore);
       video.removeEventListener('canplay', tryRestore);
@@ -202,20 +236,28 @@ export default function TrackedPlayer({ url, target, onError }: {
       video.removeAttribute('src');
       video.load();
     };
-  }, [url, source, slug, title, poster, episode, episodeName]);
+  }, [url, source, slug, title, poster, episode, episodeName, server]);
 
   return (
     <div className="space-y-2">
-      <div className="aspect-video overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-black">
+      <PlaybackControls videoRef={videoRef} frameRef={frameRef} title={title} episode={episodeName} nextHref={nextHref}
+        onManualSeek={() => cancelResumeRef.current?.()}
+        quality={{ options: tracks.quality, selected: qualityIndex, onSelect: (index) => {
+          if (!hlsRef.current) return;
+          hlsRef.current.nextLevel = index;
+          setQualityIndex(index);
+        } }}
+        hlsAudio={{ options: tracks.audio, selected: tracks.audioIndex, onSelect: (index) => {
+          if (hlsRef.current) hlsRef.current.audioTrack = index;
+        } }}>
         <video
           ref={videoRef}
-          controls
           playsInline
           preload="metadata"
           aria-label={title}
-          className="h-full w-full"
+          className="streamx-player-video"
         />
-      </div>
+      </PlaybackControls>
       {resumedFrom > 0 && (
         <p role="status" className="text-xs text-[var(--text-muted)]">
           Đã khôi phục vị trí xem từ {formatWatchTime(resumedFrom)}.

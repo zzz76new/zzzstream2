@@ -49,7 +49,7 @@ export default function ContinueWatchingSection() {
           return (
             <Link
               key={`${entry.source}:${entry.slug}`}
-              href={movieHref(entry, entry.episode)}
+              href={movieHref(entry, entry.episode, entry.server)}
               className="movie-card-3d group relative flex flex-col w-full min-w-0 bg-[var(--bg-surface)] rounded-xl overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] transition-colors duration-200 active:scale-[0.98]"
             >
               <div className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-900">

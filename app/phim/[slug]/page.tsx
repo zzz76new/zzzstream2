@@ -33,7 +33,8 @@ export default async function MoviePage({ params, searchParams }: {
   if (!movie) notFound();
 
   const poster = movie.posterUrl || movie.thumbUrl;
-  const firstEpisode = movie.episodes[0]?.items[0];
+  const firstServer = movie.episodes[0];
+  const firstEpisode = firstServer?.items[0];
   return (
     <main className="mx-auto max-w-5xl space-y-8 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col items-start gap-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:flex-row sm:items-center sm:p-6">
@@ -76,7 +77,7 @@ export default async function MoviePage({ params, searchParams }: {
           {firstEpisode && (
             <div className="pt-1">
               <Link
-                href={movieHref(movie, firstEpisode.slug)}
+                href={movieHref(movie, firstEpisode.slug, firstServer?.serverName)}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-solid)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-solid-hover)] active:scale-95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
               >
                 <Play size={16} className="fill-current" aria-hidden="true" /> Xem phim
@@ -124,7 +125,7 @@ export default async function MoviePage({ params, searchParams }: {
                   {server.items.map((episode) => (
                     <Link
                       key={episode.slug}
-                      href={movieHref(movie, episode.slug)}
+                      href={movieHref(movie, episode.slug, server.serverName)}
                       className="inline-flex min-h-11 min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-control)] px-4 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:bg-[var(--bg-control-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       {episode.name || episode.slug}

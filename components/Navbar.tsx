@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import SmartSearch from './SmartSearch';
+import BrandLogo from './BrandLogo';
 import { Moon, Sun } from 'lucide-react';
 import { saveTheme, useThemePreference } from '@/lib/viewerPreferences';
 
@@ -18,9 +19,12 @@ export default function Navbar() {
       <div className="flex md:grid md:grid-cols-12 items-center justify-between w-full max-w-[1440px] mx-auto gap-2 sm:gap-4 min-w-0">
         {/* BÊN TRÁI: Thương hiệu "Design by Van Tin" */}
         <div className="md:col-span-3 flex items-center justify-start shrink-0">
+          <Link href="/" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] lg:hidden">
+            <BrandLogo className="streamx-brand-compact" />
+          </Link>
           <Link
             href="/"
-            className="inline-flex items-center min-h-[44px] px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:scale-95 transition-colors group shrink-0"
+            className="hidden items-center min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:scale-95 transition-colors group shrink-0 lg:inline-flex"
           >
             <span className="text-[11px] sm:text-xs font-medium italic text-[var(--accent-soft-text)] tracking-tight group-hover:text-[var(--text-primary)] transition-colors whitespace-nowrap">
               <span className="hidden sm:inline">Design by </span>

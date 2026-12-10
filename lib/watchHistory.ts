@@ -7,6 +7,7 @@ export interface WatchTarget {
   poster: string;
   episode: string;
   episodeName: string;
+  server?: string;
 }
 
 export interface WatchEntry extends WatchTarget {
@@ -59,6 +60,7 @@ function decodeEntry(value: string | null): WatchEntry | null {
       poster: typeof raw.poster === 'string' ? raw.poster : '',
       episode: raw.episode.trim(),
       episodeName: typeof raw.episodeName === 'string' && raw.episodeName.trim() ? raw.episodeName.trim() : raw.episode.trim(),
+      server: typeof raw.server === 'string' && raw.server ? raw.server : undefined,
       seconds,
       duration,
       finished: Boolean(raw.finished),

@@ -53,7 +53,7 @@ export default function WatchHistoryPage() {
             return (
               <li key={`${entry.source}:${entry.slug}`}>
                 <Link
-                  href={movieHref(entry, entry.episode)}
+                  href={movieHref(entry, entry.episode, entry.server)}
                   className="group flex gap-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 transition-colors hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:scale-[0.99]"
                 >
                   <div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-lg bg-zinc-900">

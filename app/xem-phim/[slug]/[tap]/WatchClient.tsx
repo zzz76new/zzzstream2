@@ -11,11 +11,11 @@ const controlStyle = 'min-h-11 rounded-lg border border-[var(--border-strong)] b
 function EmbeddedPlayback({ embed, target, failed }: { embed: string; target: WatchTarget; failed: boolean }) {
   const saved = useSyncExternalStore(subscribeHistory, () => resumeSeconds(target), () => 0);
   const [notice, setNotice] = useState('');
-  const { source, slug, title, poster, episode, episodeName } = target;
+  const { source, slug, title, poster, episode, episodeName, server } = target;
 
   useEffect(() => {
-    rememberOpenedEpisode({ source, slug, title, poster, episode, episodeName });
-  }, [source, slug, title, poster, episode, episodeName]);
+    rememberOpenedEpisode({ source, slug, title, poster, episode, episodeName, server });
+  }, [source, slug, title, poster, episode, episodeName, server]);
 
   function saveManually(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,7 +49,7 @@ function EmbeddedPlayback({ embed, target, failed }: { embed: string; target: Wa
   );
 }
 
-export default function WatchClient({ target, sources }: { target: WatchTarget; sources: UnifiedEpisode[] }) {
+export default function WatchClient({ target, sources, nextHref }: { target: WatchTarget; sources: UnifiedEpisode[]; nextHref?: string }) {
   const [selected, setSelected] = useState(0);
   const [embedded, setEmbedded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -63,7 +63,7 @@ export default function WatchClient({ target, sources }: { target: WatchTarget; 
   return (
     <div className="space-y-3">
       {m3u8 && !embedded ? (
-        <TrackedPlayer key={selected} url={m3u8} target={target} onError={handleError} />
+        <TrackedPlayer key={selected} url={m3u8} target={target} nextHref={nextHref} onError={handleError} />
       ) : embed ? (
         <EmbeddedPlayback key={selected} embed={embed} target={target} failed={failed} />
       ) : (

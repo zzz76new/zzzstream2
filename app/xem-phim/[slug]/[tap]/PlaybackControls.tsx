@@ -1,0 +1,439 @@
+'use client';
+
+import Link from 'next/link';
+import { ChevronRight, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { formatWatchTime } from '@/lib/watchHistory';
+import SeekBar, { type BufferedRange } from './SeekBar';
+import VolumeControl from './VolumeControl';
+import PlaybackSettings, { rates, type MediaOptions } from './PlaybackSettings';
+
+type NativeAudioTrack = { enabled: boolean; label: string; language: string };
+type PlayerVideo = HTMLVideoElement & {
+  audioTracks?: EventTarget & ArrayLike<NativeAudioTrack>;
+  webkitEnterFullscreen?: () => void;
+};
+const feedbackIcons = { play: Play, pause: Pause, backward: RotateCcw, forward: RotateCw };
+type Feedback = { text: string; action?: keyof typeof feedbackIcons; id: number };
+type Tap = { x: number; y: number; side: 'left' | 'right'; type: string; wasVisible: boolean };
+
+const coarsePointer = '(pointer: coarse), (hover: none)';
+const idleDelay = 3000;
+
+function readMedia(video?: PlayerVideo) {
+  const duration = video && Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+  const buffered: BufferedRange[] = [];
+  if (video && duration) {
+    const ranges = video.buffered;
+    for (let index = 0; index < ranges.length; index++) {
+      const start = Math.min(1, Math.max(0, ranges.start(index) / duration));
+      const end = Math.min(1, ranges.end(index) / duration);
+      if (end > start) buffered.push({ start, end });
+    }
+  }
+  const subtitles = subtitleTracks(video);
+  const audio = Array.from(video?.audioTracks ?? []);
+  return {
+    duration,
+    buffered,
+    time: video?.currentTime ?? 0,
+    paused: !video || video.paused || video.ended,
+    ended: video?.ended ?? false,
+    muted: !video || video.muted || video.volume === 0,
+    volume: video && !video.muted ? video.volume : 0,
+    rate: video?.playbackRate ?? 1,
+    seeking: video?.seeking ?? false,
+    pip: Boolean(video?.requestPictureInPicture && !video.disablePictureInPicture && document.pictureInPictureEnabled && video.readyState > 0),
+    pipActive: Boolean(video && document.pictureInPictureElement === video),
+    subtitleOptions: subtitles.map(trackLabel),
+    subtitleIndex: subtitles.findIndex((track) => track.mode === 'showing'),
+    audioOptions: audio.map(trackLabel),
+    audioIndex: audio.findIndex((track) => track.enabled),
+  };
+}
+
+function subtitleTracks(video?: PlayerVideo | null) {
+  return Array.from(video?.textTracks ?? []).filter((track) => track.kind === 'captions' || track.kind === 'subtitles');
+}
+
+function trackLabel(track: { label: string; language: string }, index: number) {
+  return track.label || track.language || String(index + 1);
+}
+
+export default function PlaybackControls({ videoRef, frameRef, onManualSeek, title, episode, nextHref, quality, hlsAudio, children }: {
+  videoRef: RefObject<HTMLVideoElement | null>;
+  frameRef: RefObject<HTMLDivElement | null>;
+  onManualSeek: () => void;
+  title: string;
+  episode: string;
+  nextHref?: string;
+  quality: MediaOptions;
+  hlsAudio: MediaOptions;
+  children: ReactNode;
+}) {
+  const [media, setMedia] = useState(readMedia);
+  const [active, setActive] = useState(true);
+  const [buffering, setBuffering] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const idleTimer = useRef<number | undefined>(undefined);
+  const tapTimer = useRef<number | undefined>(undefined);
+  const feedbackTimer = useRef<number | undefined>(undefined);
+  const seekTimer = useRef<number | undefined>(undefined);
+  const lastActivity = useRef(0);
+  const feedbackId = useRef(0);
+  const pressed = useRef<Tap | null>(null);
+  const pendingTap = useRef<Tap | null>(null);
+  const orientationLocked = useRef(false);
+
+  const audio: MediaOptions = hlsAudio.options.length > 1 ? hlsAudio : {
+    options: media.audioOptions,
+    selected: media.audioIndex,
+    onSelect: (index) => {
+      const video = videoRef.current as PlayerVideo | null;
+      Array.from(video?.audioTracks ?? []).forEach((track, item) => { track.enabled = item === index; });
+      setMedia(readMedia(video ?? undefined));
+    },
+  };
+
+  const checkIdle = useCallback(function checkIdle() {
+    idleTimer.current = undefined;
+    const video = videoRef.current;
+    if (!video || video.paused || video.ended) return;
+    const remaining = idleDelay - (Date.now() - lastActivity.current);
+    if (remaining > 0) {
+      idleTimer.current = window.setTimeout(checkIdle, remaining);
+    } else {
+      setActive(false);
+    }
+  }, [videoRef]);
+
+  const reveal = useCallback(() => {
+    lastActivity.current = Date.now();
+    setActive(true);
+    idleTimer.current ??= window.setTimeout(checkIdle, idleDelay);
+  }, [checkIdle]);
+
+  useEffect(() => {
+    const video = videoRef.current as PlayerVideo | null;
+    if (!video) return;
+    const nativeTracks = [video.textTracks, video.audioTracks];
+    const sync = () => setMedia(readMedia(video));
+    const play = () => {
+      reveal();
+      sync();
+    };
+    const complete = () => {
+      window.clearTimeout(seekTimer.current);
+      setNotice('');
+      sync();
+    };
+    const waiting = () => { if (!video.paused && video.readyState < 3) setBuffering(true); };
+    const ready = () => { setBuffering(false); sync(); };
+    const releaseOrientation = () => {
+      if (!orientationLocked.current) return;
+      orientationLocked.current = false;
+      try { screen.orientation?.unlock?.(); } catch { /* The document may no longer be active. */ }
+    };
+    const syncFullscreen = () => {
+      const isFullscreen = document.fullscreenElement === frameRef.current;
+      setFullscreen(isFullscreen);
+      if (!isFullscreen) releaseOrientation();
+    };
+    const beginNativeFullscreen = () => setFullscreen(true);
+    const endNativeFullscreen = () => setFullscreen(false);
+    const events = ['loadedmetadata', 'durationchange', 'timeupdate', 'progress', 'volumechange', 'ratechange', 'seeking', 'enterpictureinpicture', 'leavepictureinpicture'];
+    const trackEvents = ['addtrack', 'removetrack', 'change'];
+
+    for (const event of events) video.addEventListener(event, sync);
+    for (const event of ['waiting', 'stalled']) video.addEventListener(event, waiting);
+    for (const event of ['canplay', 'playing', 'pause', 'ended', 'emptied', 'error']) video.addEventListener(event, ready);
+    for (const tracks of nativeTracks) for (const event of trackEvents) tracks?.addEventListener(event, sync);
+    video.addEventListener('play', play);
+    video.addEventListener('seeked', complete);
+    video.addEventListener('webkitbeginfullscreen', beginNativeFullscreen);
+    video.addEventListener('webkitendfullscreen', endNativeFullscreen);
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => {
+      for (const timer of [idleTimer, tapTimer, feedbackTimer, seekTimer]) {
+        window.clearTimeout(timer.current);
+        timer.current = undefined;
+      }
+      pressed.current = pendingTap.current = null;
+      for (const event of events) video.removeEventListener(event, sync);
+      for (const event of ['waiting', 'stalled']) video.removeEventListener(event, waiting);
+      for (const event of ['canplay', 'playing', 'pause', 'ended', 'emptied', 'error']) video.removeEventListener(event, ready);
+      for (const tracks of nativeTracks) for (const event of trackEvents) tracks?.removeEventListener(event, sync);
+      video.removeEventListener('play', play);
+      video.removeEventListener('seeked', complete);
+      video.removeEventListener('webkitbeginfullscreen', beginNativeFullscreen);
+      video.removeEventListener('webkitendfullscreen', endNativeFullscreen);
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      releaseOrientation();
+    };
+  }, [videoRef, frameRef, reveal]);
+
+  function showFeedback(text: string, action?: Feedback['action']) {
+    window.clearTimeout(feedbackTimer.current);
+    setFeedback({ text, action, id: ++feedbackId.current });
+    feedbackTimer.current = window.setTimeout(() => setFeedback(null), action ? 700 : 850);
+  }
+
+  function seek(seconds: number, label?: string) {
+    const video = videoRef.current;
+    if (!video || !Number.isFinite(seconds) || !Number.isFinite(video.duration) || video.duration <= 0) return;
+    const destination = Math.min(video.duration, Math.max(0, seconds));
+    const previous = video.currentTime;
+    window.clearTimeout(seekTimer.current);
+    setNotice('');
+    onManualSeek();
+    if (Math.abs(destination - previous) < 0.05) return;
+    try {
+      video.currentTime = destination;
+      setMedia(readMedia(video));
+      showFeedback(label ?? formatWatchTime(destination), destination < previous ? 'backward' : 'forward');
+      seekTimer.current = window.setTimeout(() => {
+        if (video.seeking || Math.abs(video.currentTime - destination) > 2) setNotice('Nguồn phim chưa tua được đến mốc này.');
+      }, 7000);
+    } catch {
+      setNotice('Nguồn phim chưa cho phép tua đến mốc này.');
+    }
+  }
+
+  function skip(seconds: number) {
+    seek((videoRef.current?.currentTime ?? 0) + seconds, (seconds > 0 ? '+' : '−') + Math.abs(seconds) + ' giây');
+  }
+
+  async function togglePlayback() {
+    const video = videoRef.current;
+    if (!video) return;
+    setNotice('');
+    reveal();
+    try {
+      if (video.paused || video.ended) {
+        const previousFeedback = feedbackId.current;
+        await video.play();
+        if (videoRef.current === video && !video.paused && feedbackId.current === previousFeedback) {
+          showFeedback('Phát', 'play');
+        }
+      } else {
+        video.pause();
+        showFeedback('Tạm dừng', 'pause');
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setNotice('Chưa phát được video. Bạn có thể thử lại.');
+    }
+  }
+
+  async function toggleFullscreen() {
+    const frame = frameRef.current;
+    const video = videoRef.current as PlayerVideo | null;
+    try {
+      if (frame && document.fullscreenElement === frame) {
+        await document.exitFullscreen();
+        return;
+      }
+      if (frame?.requestFullscreen && document.fullscreenEnabled) {
+        await frame.requestFullscreen();
+        if (matchMedia(coarsePointer).matches && document.fullscreenElement === frame) {
+          const orientation = screen.orientation as (ScreenOrientation & { lock?: (value: 'landscape') => Promise<void> }) | undefined;
+          try {
+            if (orientation?.lock) {
+              await orientation.lock('landscape');
+              if (document.fullscreenElement === frame) orientationLocked.current = true;
+              else orientation.unlock?.();
+            }
+          } catch { /* The device can still rotate manually. */ }
+        }
+      } else if (video?.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      else setNotice('Trình duyệt này không hỗ trợ toàn màn hình.');
+    } catch {
+      if (video?.webkitEnterFullscreen) {
+        try { video.webkitEnterFullscreen(); return; } catch { /* Report below. */ }
+      }
+      setNotice('Chưa mở được toàn màn hình.');
+    }
+  }
+
+  async function togglePip() {
+    const video = videoRef.current;
+    if (!video?.requestPictureInPicture) return;
+    try {
+      if (document.pictureInPictureElement === video) await document.exitPictureInPicture();
+      else await video.requestPictureInPicture();
+    } catch {
+      setNotice('Chưa mở được cửa sổ video nổi.');
+    }
+  }
+
+  function changeVolume(volume: number) {
+    const video = videoRef.current;
+    if (!video) return;
+    video.volume = Math.min(1, Math.max(0, volume));
+    video.muted = video.volume === 0;
+    setMedia(readMedia(video));
+  }
+
+  function toggleMute() {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.volume === 0) {
+      video.volume = 1;
+      video.muted = false;
+    } else video.muted = !video.muted;
+    setMedia(readMedia(video));
+  }
+
+  function changeRate(rate: number) {
+    const video = videoRef.current;
+    if (video && rates.includes(rate)) {
+      video.playbackRate = rate;
+      setMedia(readMedia(video));
+    }
+  }
+
+  function handleKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    reveal();
+    const focused = event.target as HTMLElement;
+    if (event.key === 'Escape' && settingsOpen) {
+      event.preventDefault();
+      setSettingsOpen(false);
+      frameRef.current?.querySelector<HTMLButtonElement>('.streamx-settings > button')?.focus();
+      return;
+    }
+    if (focused.closest('input, select, textarea, [contenteditable="true"]') && !focused.matches('.streamx-seek input')) return;
+    const key = event.key.toLowerCase();
+    if (key === ' ' && focused.closest('button, a')) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (key === ' ' || key === 'k') {
+      if (!event.repeat) void togglePlayback();
+    } else if (['arrowleft', 'arrowright', 'j', 'l'].includes(key)) {
+      skip(key === 'arrowleft' || key === 'j' ? -10 : 10);
+    } else if (key === 'arrowup' || key === 'arrowdown') {
+      changeVolume((video.muted ? 0 : video.volume) + (key === 'arrowup' ? 0.05 : -0.05));
+      showFeedback('Âm lượng ' + Math.round(video.volume * 100) + '%');
+    } else if (key === 'm') {
+      if (!event.repeat) {
+        toggleMute();
+        showFeedback(video.muted ? 'Đã tắt tiếng' : 'Đã bật tiếng');
+      }
+    } else if (key === 'f') {
+      if (!event.repeat) {
+        showFeedback(fullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình');
+        void toggleFullscreen();
+      }
+    } else if (/^[0-9]$/.test(key)) {
+      seek(video.duration * Number(key) / 10);
+    } else if (key === '<' || key === '>') {
+      const index = rates.indexOf(video.playbackRate);
+      const rate = rates[Math.min(rates.length - 1, Math.max(0, (index < 0 ? rates.indexOf(1) : index) + (key === '>' ? 1 : -1)))];
+      changeRate(rate);
+      showFeedback(rate + '×');
+    } else return;
+    event.preventDefault();
+  }
+
+  function startTap(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0 || (event.target as HTMLElement).closest('button, a, input, select, .streamx-playback-controls')) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    pressed.current = {
+      x: event.clientX, y: event.clientY, type: event.pointerType,
+      side: event.clientX < rect.left + rect.width / 2 ? 'left' : 'right',
+      wasVisible: active,
+    };
+  }
+
+  function finishTap(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary) return;
+    const tap = pressed.current;
+    pressed.current = null;
+    if (!tap || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 12) return;
+    if ((event.target as HTMLElement).closest('button, a, input, select, .streamx-playback-controls')) return;
+    if (settingsOpen) {
+      setSettingsOpen(false);
+      reveal();
+      return;
+    }
+    const previous = pendingTap.current;
+    if (previous) window.clearTimeout(tapTimer.current);
+    pendingTap.current = null;
+    if (previous?.type === tap.type && (tap.type === 'mouse' || previous.side === tap.side)) {
+      reveal();
+      if (tap.type === 'mouse') void toggleFullscreen();
+      else skip(tap.side === 'left' ? -10 : 10);
+      return;
+    }
+    pendingTap.current = tap;
+    tapTimer.current = window.setTimeout(() => {
+      pendingTap.current = null;
+      if (tap.type === 'mouse') void togglePlayback();
+      else if (!videoRef.current?.paused && tap.wasVisible) setActive(false);
+      else reveal();
+    }, tap.type === 'mouse' ? 320 : 280);
+  }
+
+  const visible = active || media.paused || dragging || settingsOpen;
+  const time = Math.min(media.duration || media.time, Math.max(0, media.time));
+  const playLabel = media.paused ? 'Phát' : 'Tạm dừng';
+  const FeedbackIcon = feedback?.action ? feedbackIcons[feedback.action] : null;
+
+  return (
+    <div ref={frameRef} className="streamx-player" role="region" aria-label={'Trình phát ' + title} tabIndex={0}
+      data-controls={visible} data-fullscreen={fullscreen} data-action-feedback={Boolean(FeedbackIcon)} onKeyDown={handleKey} onFocusCapture={reveal}
+      onBlurCapture={(event) => { if (event.target.matches(':focus-visible')) reveal(); }}
+      onPointerMove={(event) => { if (event.pointerType === 'mouse') reveal(); }}
+      onPointerDown={startTap} onPointerUp={finishTap} onPointerCancel={() => { pressed.current = null; }}>
+      {children}
+      <div className="streamx-playback-heading">
+        <span>{title}</span><span>{episode}</span>
+      </div>
+      <button type="button" className="streamx-playback-center" aria-label={playLabel} onClick={togglePlayback}>
+        {media.paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+      </button>
+      {(buffering || media.seeking) && <span className="streamx-playback-spinner" role="status" aria-label="Đang tải video" />}
+      {feedback && (
+        <div key={feedback.id} className="streamx-playback-feedback" data-action={Boolean(FeedbackIcon)} role="status">
+          <span>{FeedbackIcon && <FeedbackIcon aria-hidden="true" />}{feedback.text}</span>
+        </div>
+      )}
+      {notice && <p role="status" className="streamx-playback-notice">{notice}</p>}
+      {media.ended && nextHref && <Link href={nextHref} className="streamx-playback-next">Tập tiếp theo <ChevronRight aria-hidden="true" /></Link>}
+      <div className="streamx-playback-controls" onPointerDown={reveal}>
+        <SeekBar time={time} duration={media.duration} buffered={media.buffered} onSeek={seek} onStep={skip} onDragChange={(value) => { setDragging(value); reveal(); }} />
+        <div className="streamx-playback-actions">
+          <button type="button" className="streamx-playback-inline-play" aria-label={playLabel} onClick={togglePlayback}>
+            {media.paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+          </button>
+          <button type="button" aria-label="Lùi 10 giây" disabled={!media.duration} onClick={() => skip(-10)}>
+            <RotateCcw aria-hidden="true" /><span aria-hidden="true">10</span>
+          </button>
+          <button type="button" aria-label="Tiến 10 giây" disabled={!media.duration} onClick={() => skip(10)}>
+            <RotateCw aria-hidden="true" /><span aria-hidden="true">10</span>
+          </button>
+          <VolumeControl volume={media.volume} muted={media.muted} onMute={toggleMute} onVolume={changeVolume} />
+          <span className="streamx-playback-time">{formatWatchTime(time)} / {media.duration ? formatWatchTime(media.duration) : '—'}</span>
+          <div className="streamx-playback-right">
+            <PlaybackSettings open={settingsOpen} onToggle={() => { setSettingsOpen(!settingsOpen); reveal(); }} rate={media.rate} onRate={changeRate}
+              quality={quality} audio={audio}
+              subtitles={{ options: media.subtitleOptions, selected: media.subtitleIndex,
+                onSelect: (index) => {
+                  const video = videoRef.current as PlayerVideo | null;
+                  subtitleTracks(video).forEach((track, item) => { track.mode = index === item ? 'showing' : 'disabled'; });
+                  setMedia(readMedia(video ?? undefined));
+                } }} />
+            {media.pip && <button type="button" className="streamx-playback-pip" aria-pressed={media.pipActive} aria-label={media.pipActive ? 'Đóng cửa sổ video nổi' : 'Mở cửa sổ video nổi'} onClick={togglePip}><PictureInPicture2 aria-hidden="true" /></button>}
+            <button type="button" aria-label={fullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'} onClick={toggleFullscreen}>
+              {fullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

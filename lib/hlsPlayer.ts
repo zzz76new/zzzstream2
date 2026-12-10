@@ -1,16 +1,20 @@
 import asset from './hls-asset.json';
 
-type HlsInstance = {
+export type HlsInstance = {
   attachMedia: (media: HTMLVideoElement) => void;
   loadSource: (url: string) => void;
   on: (event: string, callback: (event: string, data: { fatal: boolean }) => void) => void;
   destroy: () => void;
+  levels: { height: number; bitrate: number; name?: string }[];
+  audioTracks?: { name?: string; lang?: string }[];
+  nextLevel: number;
+  audioTrack: number;
 };
 
 type HlsConstructor = {
   new (options: { enableWorker: boolean; startPosition?: number }): HlsInstance;
   isSupported: () => boolean;
-  Events: { ERROR: string };
+  Events: { ERROR: string; MANIFEST_PARSED: string; LEVELS_UPDATED: string; AUDIO_TRACKS_UPDATED: string; AUDIO_TRACK_SWITCHED: string };
 };
 
 let loader: Promise<HlsConstructor> | undefined;
