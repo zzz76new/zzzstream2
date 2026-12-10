@@ -465,29 +465,28 @@ body {
 .streamx-settings-panel label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.5rem; }
 .streamx-settings-panel select { min-height: 44px; width: 100%; padding: 0 0.35rem; border: 1px solid #ffffff40; border-radius: 0.35rem; background: #382b3b; }
 
-.streamx-playback-center {
+.streamx-playback-center,
+.streamx-playback-spinner {
   position: absolute;
   z-index: 2;
-  top: 43%;
+  top: 50%;
   left: 50%;
+  translate: -50% -50%;
+}
+
+.streamx-playback-center {
   display: none;
-  width: 56px;
-  height: 56px;
+  width: clamp(44px, 12cqw, 56px);
+  height: clamp(44px, 12cqw, 56px);
   border-radius: 50%;
   background: #170d18bb;
-  transform: translate(-50%, -50%);
 }
 
 .streamx-playback-center svg { width: 26px; height: 26px; }
 
 .streamx-playback-spinner {
-  position: absolute;
-  z-index: 2;
-  top: 43%;
-  left: 50%;
-  width: 66px;
-  height: 66px;
-  margin: -33px 0 0 -33px;
+  width: clamp(54px, calc(12cqw + 10px), 66px);
+  height: clamp(54px, calc(12cqw + 10px), 66px);
   border: 3px solid #fff7fa55;
   border-top-color: var(--player-accent);
   border-radius: 50%;
@@ -604,12 +603,15 @@ body {
   .streamx-player { --player-inset-left: max(0.5rem, env(safe-area-inset-left)); --player-inset-right: max(0.5rem, env(safe-area-inset-right)); }
   .streamx-playback-controls { padding-top: 0; }
   .streamx-seek { height: 44px; }
-  .streamx-playback-center { display: inline-flex; top: 36%; }
-  .streamx-playback-spinner { top: 36%; }
+  .streamx-playback-center { display: inline-flex; }
   .streamx-playback-actions .streamx-playback-inline-play,
   .streamx-playback-actions .streamx-playback-pip,
   .streamx-volume-panel { display: none; }
   .streamx-playback-actions, .streamx-playback-right { gap: 0; }
+}
+
+@media (max-width: 480px) and (orientation: portrait) {
+  .streamx-player:not(:fullscreen) { min-height: 232px; }
 }
 
 @media (max-width: 375px) {
