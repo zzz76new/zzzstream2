@@ -33,7 +33,6 @@ export default async function SearchPage({ searchParams }: {
         year: applied.year,
         lang: applied.lang,
         page: currentPage,
-        limit: 24,
       }).catch(() => null)
     : null;
 
