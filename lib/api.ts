@@ -28,8 +28,8 @@ export async function getMovies(type = 'phim-moi-cap-nhat', page = 1) {
   }
   return uniqueMovies(merged);
 }
-export const getSearchFromProvider = unstable_cache((source: MovieSource, query: string) => providers[source].search(query), ['search-v3'], { revalidate: 60 });
-export const getMovieDetail = unstable_cache((slug: string, source: MovieSource = 'kkphim') => providers[source].detail(slug), ['detail-v2'], { revalidate: 120 });
+export const getSearchFromProvider = unstable_cache((source: MovieSource, query: string) => providers[source].search(query), ['search-v4'], { revalidate: 60 });
+export const getMovieDetail = unstable_cache((slug: string, source: MovieSource = 'kkphim') => providers[source].detail(slug), ['detail-v3'], { revalidate: 120 });
 
 export interface SearchFilterOptions {
   category?: string;
