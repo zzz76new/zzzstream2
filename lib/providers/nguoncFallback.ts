@@ -1,5 +1,5 @@
 import type { UnifiedMovie, UnifiedMovieDetail, UnifiedServer } from '@/types/movie';
-import { fold } from '../movieIdentity';
+import { compactMovieTitle } from '../movieIdentity';
 
 // Snapshot verified against the two NguonC film endpoints on 2026-12-15.
 // Live responses take priority so new episodes can appear without a release.
@@ -20,7 +20,7 @@ function group(serverName: string, links: string[], defaultHost = '12'): Unified
 const seasons = [
   {
     id: 'c9c10e15bf0575c599ce161447d0a183', name: 'Tín Hiệu (Phần 1)', originName: 'Signal (Season 1)', slug: 'tin-hieu-phan-1',
-    year: 2016, quality: 'HD', lang: 'Vietsub', source: 'nguonc',
+    year: 2016, quality: 'HD', lang: 'Vietsub', source: 'nguonc', country: ['Hàn Quốc'],
     posterUrl: 'https://img.nguonc.com/images/img-1fdac16f7743dccad09cf4fdd7c628b2e13eb29a9ad7a7d74063cce7ccc4da34.jpg',
     thumbUrl: '', episodeCurrent: 'Hoàn tất (16/16)', totalEpisodes: 16,
     description: 'Hai điều tra viên ở hai thời điểm khác nhau liên lạc qua bộ đàm để giải những vụ án tồn đọng.',
@@ -37,7 +37,7 @@ const seasons = [
   },
   {
     id: 'd40031c3a5236b7bf6999aa45a42a001', name: 'Tín Hiệu (Phần 2)', originName: 'Signal (Season 2)', slug: 'tin-hieu-phan-2',
-    year: 2026, quality: 'HD', lang: 'Vietsub + Thuyết Minh', source: 'nguonc',
+    year: 2026, quality: 'HD', lang: 'Vietsub + Thuyết Minh', source: 'nguonc', country: ['Hàn Quốc'],
     posterUrl: 'https://img.nguonc.com/images/img-0a0d4fdf683765de3b9aab9d9e5dc3a92257f6ea90bd6b28c3aeaed156fd1816.png',
     thumbUrl: '', episodeCurrent: 'Tập 4', totalEpisodes: 8,
     description: 'Các thám tử tiếp tục đối mặt với những vụ án gắn liền với tín hiệu vô tuyến xuyên thời gian.',
@@ -59,9 +59,9 @@ export function fallbackDetail(slug: string): UnifiedMovieDetail | null {
 }
 
 export function fallbackSearch(keyword: string): UnifiedMovie[] {
-  const term = fold(keyword);
+  const term = compactMovieTitle(keyword);
   if (term.length < 4) return [];
-  return seasons.filter(movie => [movie.name, movie.originName].some(name => fold(name).includes(term)))
-    .map(({ id, name, originName, slug, year, quality, lang, source, posterUrl, thumbUrl, episodeCurrent }) =>
-      ({ id, name, originName, slug, year, quality, lang, source, posterUrl, thumbUrl, episodeCurrent }));
+  return seasons.filter(movie => [movie.name, movie.originName].some(name => compactMovieTitle(name).includes(term)))
+    .map(({ id, name, originName, slug, year, quality, lang, source, country, posterUrl, thumbUrl, episodeCurrent }) =>
+      ({ id, name, originName, slug, year, quality, lang, source, country, posterUrl, thumbUrl, episodeCurrent }));
 }

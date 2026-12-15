@@ -2,13 +2,13 @@ import { unstable_cache } from 'next/cache';
 import type { MovieSource, UnifiedMovie } from '@/types/movie';
 import * as kkphim from './providers/kkphim';
 import * as nguonc from './providers/nguonc';
-import { fold, moviePart, movieSeriesTitle, uniqueMovies } from './movieIdentity';
+import { compactMovieTitle, fold, moviePart, movieSeriesTitle, uniqueMovies } from './movieIdentity';
 export { MovieProviderError } from './providers/shared';
 
 const providers = { kkphim, nguonc };
 const getCatalogFromProvider = unstable_cache(
   (source: MovieSource, type: string, page: number) => providers[source].catalog(type, page),
-  ['catalog-provider-v1'],
+  ['catalog-provider-v2'],
   { revalidate: 300 },
 );
 
@@ -28,7 +28,7 @@ export async function getMovies(type = 'phim-moi-cap-nhat', page = 1) {
   }
   return uniqueMovies(merged);
 }
-export const getSearchFromProvider = unstable_cache((source: MovieSource, query: string) => providers[source].search(query), ['search-v4'], { revalidate: 60 });
+export const getSearchFromProvider = unstable_cache((source: MovieSource, query: string) => providers[source].search(query), ['search-v6'], { revalidate: 60 });
 export const getMovieDetail = unstable_cache((slug: string, source: MovieSource = 'kkphim') => providers[source].detail(slug), ['detail-v3'], { revalidate: 120 });
 
 export interface SearchFilterOptions {
@@ -127,7 +127,7 @@ async function findNguonCBySlug(slug: string, includeFirstPart: boolean) {
 
 function searchRank(movie: UnifiedMovie, term: string) {
   const names = [movie.name, movie.originName].map(fold);
-  if (names.includes(term)) return 3;
+  if (names.includes(term) || names.some(name => compactMovieTitle(name) === compactMovieTitle(term))) return 3;
   if (names.some(name => movieSeriesTitle(name) === term)) return 2;
   return names.some(name => name.startsWith(term)) ? 1 : 0;
 }
@@ -135,6 +135,20 @@ function searchRank(movie: UnifiedMovie, term: string) {
 export async function searchMovies(keyword: string, limit = 24): Promise<UnifiedMovie[]> {
   const result = await searchMoviesFiltered(keyword, { limit });
   return result.items.slice(0, limit);
+}
+
+function hasMatchingCountry(left: UnifiedMovie, right: UnifiedMovie) {
+  if (!left.country?.length || !right.country?.length) return true;
+  const rightCountries = new Set(right.country.map(fold));
+  return left.country.some(country => rightCountries.has(fold(country)));
+}
+
+function partCandidateScore(movie: UnifiedMovie, candidate: UnifiedMovie) {
+  let score = 0;
+  if (movie.country?.length && candidate.country?.length && hasMatchingCountry(movie, candidate)) score += 4;
+  if (moviePart(candidate) !== undefined) score += 2;
+  if (candidate.source === movie.source) score += 1;
+  return score;
 }
 
 export async function findMovieParts(movie: UnifiedMovie) {
@@ -149,10 +163,14 @@ export async function findMovieParts(movie: UnifiedMovie) {
     if (result.status !== 'fulfilled') continue;
     for (const item of result.value.items) {
       const part = moviePart(item) ?? 1;
-      if (parts.has(part)) continue;
+      if (part === currentPart) continue;
       if (![item.name, item.originName].some(title => title && titles.has(movieSeriesTitle(title)))) continue;
       if (moviePart(item) === undefined && currentPart > 1 && !titles.has(fold(item.name)) && !titles.has(fold(item.originName))) continue;
-      parts.set(part, item);
+      if (!hasMatchingCountry(movie, item)) continue;
+      const existing = parts.get(part);
+      if (!existing || partCandidateScore(movie, item) > partCandidateScore(movie, existing)) {
+        parts.set(part, item);
+      }
     }
   }
   return parts.size > 1 ? [...parts.entries()].sort(([a], [b]) => a - b) : [];

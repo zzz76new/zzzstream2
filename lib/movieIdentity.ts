@@ -27,6 +27,10 @@ export function moviePart(movie: { name: string; originName: string; slug: strin
   return undefined;
 }
 
+export function compactMovieTitle(title: string) {
+  return fold(title).replace(/\b(?:phan|mua|season|part|s) *(0*[1-9]\d*)\b/g, (_, number: string) => String(Number(number)));
+}
+
 export function movieSeriesTitle(title: string) {
   return fold(title).replace(partPattern, ' ').replace(/ +/g, ' ').trim().replace(sequelSuffix, '');
 }
