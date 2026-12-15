@@ -25,8 +25,9 @@ export default function WatchHistoryPage() {
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">Phim đang xem</h1>
         <p className="text-sm text-[var(--text-secondary)]">
-          Vị trí phát được lưu riêng trên trình duyệt và thiết bị này.
+          Vị trí phát được lưu trên thiết bị và đồng bộ khi có kết nối.
         </p>
+        <Link href="/tai-khoan" className="inline-flex min-h-11 items-center rounded-xl bg-[var(--bg-control)] px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">Tài khoản</Link>
       </header>
 
       {!isReady ? (

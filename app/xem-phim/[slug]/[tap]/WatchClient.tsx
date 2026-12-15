@@ -11,11 +11,11 @@ const controlStyle = 'min-h-11 rounded-lg border border-[var(--border-strong)] b
 function EmbeddedPlayback({ embed, target }: { embed: string; target: WatchTarget }) {
   const saved = useSyncExternalStore(subscribeHistory, () => resumeSeconds(target), () => 0);
   const [notice, setNotice] = useState('');
-  const { source, slug, title, poster, episode, episodeName, server } = target;
+  const { source, slug, title, poster, episode, episodeName, server, originName, year } = target;
 
   useEffect(() => {
-    rememberOpenedEpisode({ source, slug, title, poster, episode, episodeName, server });
-  }, [source, slug, title, poster, episode, episodeName, server]);
+    rememberOpenedEpisode({ source, slug, title, poster, episode, episodeName, server, originName, year });
+  }, [source, slug, title, poster, episode, episodeName, server, originName, year]);
 
   function saveManually(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,7 +48,7 @@ function EmbeddedPlayback({ embed, target }: { embed: string; target: WatchTarge
   );
 }
 
-export default function WatchClient({ target, sources, nextHref, backHref }: { target: WatchTarget; sources: UnifiedEpisode[]; nextHref?: string; backHref: string }) {
+export default function WatchClient({ startAt, target, sources, nextHref, backHref }: { startAt?: number; target: WatchTarget; sources: UnifiedEpisode[]; nextHref?: string; backHref: string }) {
   const [selected, setSelected] = useState(0);
   const [embedded, setEmbedded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -65,7 +65,7 @@ export default function WatchClient({ target, sources, nextHref, backHref }: { t
               setFailed(false);
             }}>
             {sources.map((_, index) => (
-              <option key={index} value={index}>Máy chủ {index + 1}</option>
+              <option key={index} value={index}>Luồng {index + 1}</option>
             ))}
           </select>
         )}
@@ -89,7 +89,7 @@ export default function WatchClient({ target, sources, nextHref, backHref }: { t
           </div>
         </div>
       ) : m3u8 && !embedded ? (
-        <TrackedPlayer key={selected} url={m3u8} target={target} nextHref={nextHref} backHref={backHref}
+        <TrackedPlayer startAt={startAt} key={selected} url={m3u8} target={target} nextHref={nextHref} backHref={backHref}
           sourceControls={sourceControls} onError={handleError} />
       ) : embed ? (
         <>

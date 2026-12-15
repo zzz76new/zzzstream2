@@ -1,28 +1,22 @@
-import type { MovieSource } from '@/types/movie';
+import { browserAccount } from './browserAccount';
+import { watchIdentity, type SyncEntry, type WatchTarget } from './syncProtocol';
+export type { WatchTarget } from './syncProtocol';
+export type WatchEntry = SyncEntry & { syncRemote?: boolean; openedOnly?: boolean };
 
-export interface WatchTarget {
-  source: MovieSource;
-  slug: string;
-  title: string;
-  poster: string;
-  episode: string;
-  episodeName: string;
-  server?: string;
+export const progressEvent = 'streamx:progress-write';
+
+const legacyPrefix = 'streamx:watch:v1:';
+const prefix = 'streamx:watch:v2:';
+function activePrefix() {
+  const id = browserAccount();
+  return id ? 'streamx:watch:account:v1:' + id + ':' : prefix;
 }
 
-export interface WatchEntry extends WatchTarget {
-  seconds: number | null;
-  duration: number;
-  finished: boolean;
-  updatedAt: number;
-}
-
-const prefix = 'streamx:watch:v1:';
 const changeEvent = 'streamx:watch-change';
 const completedPrefix = 'streamx:completed:v1:';
 
 function completedKey(target: Pick<WatchTarget, 'source' | 'slug'>, server?: string) {
-  return completedPrefix + JSON.stringify([target.source, target.slug, server ?? '']);
+  return completedPrefix + (browserAccount() ? browserAccount() + ':' : '') + JSON.stringify([target.source, target.slug, server ?? '']);
 }
 
 export function completedEpisodes(target: Pick<WatchTarget, 'source' | 'slug'>, server?: string): string {
@@ -49,8 +43,17 @@ export function restartWatchPosition(target: WatchTarget) {
   return writeEntry({ ...target, seconds: null, duration: 0, finished: false, updatedAt: Date.now() });
 }
 
-function storageKey(target: Pick<WatchTarget, 'source' | 'slug'>) {
-  return prefix + target.source + ':' + target.slug;
+function storageKey(target: Pick<WatchTarget, 'slug' | 'episode' | 'episodeName'>) {
+  return activePrefix() + watchIdentity(target);
+}
+
+// Older versions kept one record per provider and film. Read both until the episode is saved again.
+function readPosition(target: WatchTarget) {
+  const candidates = [storageKey(target)];
+  if (!browserAccount()) candidates.push(...['kkphim', 'nguonc'].map(id => legacyPrefix + id + ':' + target.slug));
+  return candidates.map(key => decodeEntry(localStorage.getItem(key)))
+    .filter((entry): entry is WatchEntry => !!entry && storageKey(entry) === storageKey(target))
+    .sort((a, b) => b.updatedAt - a.updatedAt)[0];
 }
 
 function decodeEntry(value: string | null): WatchEntry | null {
@@ -86,6 +89,8 @@ function decodeEntry(value: string | null): WatchEntry | null {
       source: raw.source,
       slug: raw.slug.trim(),
       title: raw.title.trim(),
+      originName: typeof raw.originName === 'string' ? raw.originName : undefined,
+      year: typeof raw.year === 'number' || typeof raw.year === 'string' ? raw.year : undefined,
       poster: typeof raw.poster === 'string' ? raw.poster : '',
       episode: raw.episode.trim(),
       episodeName: typeof raw.episodeName === 'string' && raw.episodeName.trim() ? raw.episodeName.trim() : raw.episode.trim(),
@@ -94,25 +99,32 @@ function decodeEntry(value: string | null): WatchEntry | null {
       duration,
       finished: Boolean(raw.finished),
       updatedAt,
+      syncRemote: raw.syncRemote === true,
+      openedOnly: raw.openedOnly === true,
     };
   } catch {
     return null;
   }
 }
 
-export function resumeSeconds(target: WatchTarget) {
+export function resumeEntry(target: WatchTarget) {
   try {
-    const entry = decodeEntry(localStorage.getItem(storageKey(target)));
-    return entry?.episode === target.episode && !entry.finished ? entry.seconds ?? 0 : 0;
+    const entry = readPosition(target);
+    return entry && !entry.finished ? entry : undefined;
   } catch {
-    return 0;
+    return undefined;
   }
 }
 
-function writeEntry(entry: WatchEntry) {
+export function resumeSeconds(target: WatchTarget) {
+  return resumeEntry(target)?.seconds ?? 0;
+}
+
+function writeEntry(entry: WatchEntry, sync = true, notify = true) {
   try {
     localStorage.setItem(storageKey(entry), JSON.stringify(entry));
-    window.dispatchEvent(new Event(changeEvent));
+    if (notify) window.dispatchEvent(new Event(changeEvent));
+    if (sync) window.dispatchEvent(new CustomEvent(progressEvent, { detail: entry }));
     return true;
   } catch {
     return false;
@@ -121,12 +133,12 @@ function writeEntry(entry: WatchEntry) {
 
 export function rememberOpenedEpisode(target: WatchTarget) {
   try {
-    const previous = decodeEntry(localStorage.getItem(storageKey(target)));
-    if (previous?.episode === target.episode) {
-      writeEntry({ ...previous, ...target, updatedAt: Date.now() });
+    const previous = readPosition(target);
+    if (previous) {
+      writeEntry({ ...previous, ...target }, false);
       return;
     }
-    writeEntry({ ...target, seconds: null, duration: 0, finished: false, updatedAt: Date.now() });
+    writeEntry({ ...target, seconds: null, duration: 0, finished: false, updatedAt: Date.now(), openedOnly: true }, false);
   } catch {
     // Storage is unavailable, but the episode can still play.
   }
@@ -152,17 +164,53 @@ export function parseWatchTime(value: string) {
   return seconds > 0 ? seconds : null;
 }
 
+function historyKeys() {
+  return Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
+    .filter((key): key is string => !!key && (key.startsWith(activePrefix()) || (!browserAccount() && key.startsWith(legacyPrefix))));
+}
+
+export function allWatchEntries(): WatchEntry[] {
+  return historyKeys().flatMap(key => {
+    const entry = decodeEntry(localStorage.getItem(key));
+    return entry ? [entry] : [];
+  });
+}
+
+export function mergeSyncedHistory(entries: SyncEntry[], clearAt: number) {
+  removeWatchEntries(entry => entry.updatedAt <= clearAt);
+  let changed = false;
+  for (const entry of entries) {
+    if (entry.updatedAt <= clearAt) continue;
+    const local = readPosition(entry);
+    // Opening an episode without playing it does not override shared progress.
+    if (!local || local.openedOnly || local.updatedAt < entry.updatedAt) {
+      changed = writeEntry({ ...entry, syncRemote: true }, false, false) || changed;
+    }
+  }
+  if (changed) window.dispatchEvent(new Event(changeEvent));
+}
+
+export function removeWatchEntries(predicate: (entry: WatchEntry) => boolean) {
+  let changed = false;
+  for (const key of historyKeys()) {
+    const entry = decodeEntry(localStorage.getItem(key));
+    if (entry && predicate(entry)) {
+      localStorage.removeItem(key);
+      changed = true;
+    }
+  }
+  if (changed) window.dispatchEvent(new Event(changeEvent));
+}
+
 export function historySnapshot(): string {
   try {
-    const entries: WatchEntry[] = [];
-    for (let index = 0; index < localStorage.length; index++) {
-      const key = localStorage.key(index);
-      if (key?.startsWith(prefix)) {
-        const entry = decodeEntry(localStorage.getItem(key));
-        if (entry) entries.push(entry);
-      }
+    const entries = allWatchEntries();
+    // The shelves show the latest episode of each film; individual episode positions stay in storage.
+    const films = new Map<string, WatchEntry>();
+    for (const entry of entries.sort((a, b) => b.updatedAt - a.updatedAt)) {
+      if (!films.has(entry.slug)) films.set(entry.slug, entry);
     }
-    return JSON.stringify(entries.sort((a, b) => b.updatedAt - a.updatedAt));
+    return JSON.stringify([...films.values()]);
   } catch {
     return emptyHistorySnapshot();
   }

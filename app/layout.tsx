@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Navbar from '@/components/Navbar';
 import Sidebar from '@/components/Sidebar';
 import BottomNav from '@/components/BottomNav';
+import DeviceSyncRuntime from '@/components/DeviceSyncRuntime';
 import BrandIntro from '@/components/BrandIntro';
 import './globals.css';
 
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="vi" className="dark" suppressHydrationWarning>
       <body className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200">
+        <DeviceSyncRuntime />
         <BrandIntro />
         <Sidebar />
         <div className="w-full min-w-0 max-w-full pb-28 lg:pb-0 lg:pl-60">

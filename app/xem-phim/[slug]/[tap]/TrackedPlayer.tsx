@@ -1,19 +1,23 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { browserAccount } from '@/lib/browserAccount';
+import { flushSyncBeacon, syncNow } from '@/lib/deviceSync';
 import { loadHls, type HlsInstance } from '@/lib/hlsPlayer';
 import PlaybackControls from './PlaybackControls';
 import {
   formatWatchTime,
   markEpisodeCompleted,
   rememberOpenedEpisode,
-  resumeSeconds,
+  resumeEntry,
+  subscribeHistory,
   restartWatchPosition,
   saveWatchPosition,
   type WatchTarget,
 } from '@/lib/watchHistory';
 
-export default function TrackedPlayer({ url, target, nextHref, backHref, sourceControls, onError }: {
+export default function TrackedPlayer({ startAt, url, target, nextHref, backHref, sourceControls, onError }: {
+  startAt?: number;
   url: string;
   target: WatchTarget;
   nextHref?: string;
@@ -28,9 +32,9 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
   const hlsRef = useRef<HlsInstance | null>(null);
   const [tracks, setTracks] = useState({ quality: [] as string[], audio: [] as string[], audioIndex: -1 });
   const [qualityIndex, setQualityIndex] = useState(-1);
-  const [resumedFrom, setResumedFrom] = useState<number>(0);
+  const [resumedFrom, setResumedFrom] = useState({ seconds: 0, remote: false });
 
-  const { source, slug, title, poster, episode, episodeName, server } = target;
+  const { source, slug, title, poster, episode, episodeName, server, originName, year } = target;
 
   useEffect(() => {
     onErrorRef.current = onError;
@@ -40,8 +44,13 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
     const video = videoRef.current;
     if (!video) return;
 
-    const currentTarget: WatchTarget = { source, slug, title, poster, episode, episodeName, server };
-    const initialResume = resumeSeconds(currentTarget);
+    const accountAtOpen = browserAccount();
+    const currentTarget: WatchTarget = { source, slug, title, poster, episode, episodeName, server, originName, year };
+    const entry = resumeEntry(currentTarget);
+    const initialResume = startAt ?? entry?.seconds ?? 0;
+    let resumeTimestamp = entry?.updatedAt ?? 0;
+    let remoteResume = startAt === undefined && !!entry?.syncRemote;
+    let manualSeek = false;
 
     let disposeHls: (() => void) | undefined;
     let disposed = false;
@@ -55,22 +64,23 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
     let lastWrite = 0;
 
     cancelResumeRef.current = () => {
+      manualSeek = true;
       pendingResume = 0;
       restored = true;
       finished = false;
-      setResumedFrom(0);
+      setResumedFrom({ seconds: 0, remote: false });
     };
 
     function triggerError() {
       if (!disposed) onErrorRef.current();
     }
 
-    function save(force = false) {
-      if (!restored || !hasPlayed || video!.seeking) return;
+    function save() {
+      if (browserAccount() !== accountAtOpen || !restored || !hasPlayed || video!.seeking) return;
       const position = video!.currentTime;
       const second = Math.floor(position);
       if (second < 1) return;
-      if (!force && second === lastSavedSecond) return;
+      if (second === lastSavedSecond) return;
       const wrote = saveWatchPosition(currentTarget, position, video!.duration, finished || video!.ended);
       if (wrote) {
         lastSavedSecond = second;
@@ -82,7 +92,7 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
       if (restored || pendingResume <= 0 || resumeRequested) return;
       const duration = video!.duration;
       if (Number.isFinite(duration) && duration > 0) {
-        if (pendingResume >= duration - 2) {
+        if (startAt === undefined && pendingResume >= duration - 2) {
           restored = true;
           pendingResume = 0;
           return;
@@ -99,7 +109,7 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
         }
         if (Math.abs(video!.currentTime - pendingResume) <= 2.5) {
           restored = true;
-          setResumedFrom(pendingResume);
+          setResumedFrom({ seconds: pendingResume, remote: remoteResume });
           pendingResume = 0;
         }
       }
@@ -108,11 +118,11 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
     function onSeeked() {
       if (!restored && resumeRequested) {
         restored = true;
-        if (Math.abs(video!.currentTime - pendingResume) <= 3) setResumedFrom(pendingResume);
+        if (Math.abs(video!.currentTime - pendingResume) <= 3) setResumedFrom({ seconds: pendingResume, remote: remoteResume });
         pendingResume = 0;
       }
       if (restored && hasPlayed) {
-        save(true);
+        save();
       }
     }
 
@@ -121,7 +131,7 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
         tryRestore();
         return;
       }
-      if (Date.now() - lastWrite >= 4000) save(false);
+      if (Date.now() - lastWrite >= 4000) save();
     }
 
     function playing() {
@@ -134,7 +144,7 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
       hasPlayed = true;
       finished = false;
       if (restored && video!.currentTime >= 1 && lastSavedSecond < 0) {
-        save(true);
+        save();
       }
     }
 
@@ -143,20 +153,37 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
       finished = true;
       restored = true;
       lastSavedSecond = -1;
-      save(true);
+      save();
+      void syncNow(false, true);
     }
 
     function onPause() {
-      save(true);
+      save();
+      void syncNow(false, true);
     }
 
     function onPageHide() {
-      save(true);
+      save();
+      flushSyncBeacon();
     }
 
     function onVisibility() {
-      if (document.visibilityState === 'hidden') save(true);
+      if (document.visibilityState === 'hidden') {
+        save();
+        void syncNow(false, true);
+      }
     }
+
+    const unsubscribe = subscribeHistory(() => {
+      if (startAt !== undefined || hasPlayed || !video.paused || manualSeek || resumeRequested) return;
+      const latest = resumeEntry(currentTarget);
+      if (!latest?.syncRemote || !latest.seconds || latest.updatedAt <= resumeTimestamp) return;
+      resumeTimestamp = latest.updatedAt;
+      remoteResume = true;
+      pendingResume = latest.seconds;
+      restored = false;
+      tryRestore();
+    });
 
     video.addEventListener('loadedmetadata', tryRestore);
     video.addEventListener('durationchange', tryRestore);
@@ -168,7 +195,6 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
     video.addEventListener('ended', ended);
     video.addEventListener('error', mediaError);
     window.addEventListener('pagehide', onPageHide);
-    window.addEventListener('beforeunload', onPageHide);
     document.addEventListener('visibilitychange', onVisibility);
 
     function startHls() {
@@ -221,7 +247,9 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
     else startHls();
 
     return () => {
-      save(true);
+      unsubscribe();
+      save();
+      void syncNow(false, true);
       disposed = true;
       cancelResumeRef.current = null;
       hlsRef.current = null;
@@ -235,17 +263,16 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
       video.removeEventListener('ended', ended);
       video.removeEventListener('error', mediaError);
       window.removeEventListener('pagehide', onPageHide);
-      window.removeEventListener('beforeunload', onPageHide);
       document.removeEventListener('visibilitychange', onVisibility);
       disposeHls?.();
       video.removeAttribute('src');
       video.load();
     };
-  }, [url, source, slug, title, poster, episode, episodeName, server]);
+  }, [url, source, slug, title, poster, episode, episodeName, server, originName, year, startAt]);
 
   useEffect(() => {
-    if (resumedFrom <= 0) return;
-    const timer = window.setTimeout(() => setResumedFrom(0), 9000);
+    if (resumedFrom.seconds <= 0) return;
+    const timer = window.setTimeout(() => setResumedFrom({ seconds: 0, remote: false }), 9000);
     return () => window.clearTimeout(timer);
   }, [resumedFrom]);
 
@@ -253,9 +280,9 @@ export default function TrackedPlayer({ url, target, nextHref, backHref, sourceC
     <div className="space-y-2">
       <PlaybackControls videoRef={videoRef} frameRef={frameRef} title={title} episode={episodeName} nextHref={nextHref}
         backHref={backHref} sourceControls={sourceControls}
-        resumeNotice={resumedFrom > 0 && (
+        resumeNotice={resumedFrom.seconds > 0 && (
           <div className="streamx-resume-panel">
-            <span role="status">Tiếp tục từ {formatWatchTime(resumedFrom)}</span>
+            <span role="status">Tiếp tục từ {formatWatchTime(resumedFrom.seconds)}{resumedFrom.remote && ' (đã xem trên thiết bị khác)'}</span>
             <button type="button" onClick={() => {
               const video = videoRef.current;
               if (!video) return;

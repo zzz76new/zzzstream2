@@ -1,36 +1,23 @@
+import { Suspense } from 'react';
+import MovieParts from '@/components/MovieParts';
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import MovieUnavailable from '@/components/MovieUnavailable';
 import { Play } from 'lucide-react';
 import { getMovieDetail } from '@/lib/api';
+import { resolveMovies } from '@/lib/movieResolver';
 import { movieHref } from '@/lib/movieLinks';
 
 export default async function MoviePage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ source?: string }>;
+  searchParams: Promise<{ source?: string; original?: string; year?: string }>;
 }) {
-  const [{ slug }, { source }] = await Promise.all([params, searchParams]);
-  const movie = await getMovieDetail(slug, source === 'nguonc' ? 'nguonc' : 'kkphim')
-    .catch(() => undefined);
-
-  if (movie === undefined) {
-    return (
-      <main className="mx-auto max-w-5xl p-4 sm:p-8">
-        <div role="alert" className="rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-soft-bg)] p-5 space-y-3">
-          <p className="text-sm font-medium text-[var(--accent-soft-text)]">
-            Tạm thời không tải được thông tin phim từ nguồn phát.
-          </p>
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-          >
-            Về trang chủ
-          </Link>
-        </div>
-      </main>
-    );
-  }
-  if (!movie) notFound();
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const primary = await getMovieDetail(slug, 'kkphim').catch(() => null);
+  const choices = primary?.episodes.length ? null : await resolveMovies(slug, { originName: query.original, year: query.year }, primary);
+  const movie = choices ? (choices.kkphim.movie?.episodes.length ? choices.kkphim.movie : choices.nguonc.movie) : primary;
+  if (!movie?.episodes.length) return <MovieUnavailable />;
+  const route = { ...movie, slug: choices?.kkphim.movie?.slug ?? slug };
 
   const poster = movie.posterUrl || movie.thumbUrl;
   const firstServer = movie.episodes[0];
@@ -53,6 +40,7 @@ export default async function MoviePage({ params, searchParams }: {
             <h1 className="break-words text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
               {movie.name}
             </h1>
+            {movie.source === 'nguonc' && <p role="status" className="text-sm">Đang dùng Máy chủ 2</p>}
             {movie.originName && (
               <p className="text-sm text-[var(--text-muted)] break-words">{movie.originName}</p>
             )}
@@ -77,7 +65,7 @@ export default async function MoviePage({ params, searchParams }: {
           {firstEpisode && (
             <div className="pt-1">
               <Link
-                href={movieHref(movie, firstEpisode.slug, firstServer?.serverName)}
+                href={movieHref(route, firstEpisode.slug, firstServer?.serverName)}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-solid)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-solid-hover)] active:scale-95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
               >
                 <Play size={16} className="fill-current" aria-hidden="true" /> Xem phim
@@ -112,6 +100,8 @@ export default async function MoviePage({ params, searchParams }: {
         </section>
       )}
 
+      <Suspense fallback={null}><MovieParts movie={route} /></Suspense>
+
       <section className="space-y-3.5">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">Danh sách tập</h2>
         {movie.episodes.length ? (
@@ -125,7 +115,7 @@ export default async function MoviePage({ params, searchParams }: {
                   {server.items.map((episode) => (
                     <Link
                       key={episode.slug}
-                      href={movieHref(movie, episode.slug, server.serverName)}
+                      href={movieHref(route, episode.slug, server.serverName)}
                       className="inline-flex min-h-11 min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-control)] px-4 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:bg-[var(--bg-control-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       {episode.name || episode.slug}
