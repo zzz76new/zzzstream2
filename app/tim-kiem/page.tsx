@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { searchMoviesFiltered } from '@/lib/api';
-import SearchFilters, { buildSearchHref, type AppliedFilters } from '@/components/SearchFilters';
+import SearchFilters from '@/components/SearchFilters';
+import { buildSearchHref, type AppliedFilters } from '@/lib/searchLinks';
 import MovieGrid from '../MovieGrid';
 
 function singleParam(value: string | string[] | undefined) {

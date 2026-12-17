@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { SlidersHorizontal, X } from 'lucide-react';
+import { buildSearchHref, type AppliedFilters } from '@/lib/searchLinks';
 
 export const CATEGORY_OPTIONS = [
   { slug: 'hanh-dong', label: 'Hành động' },
@@ -27,23 +28,6 @@ export const LANG_OPTIONS = [
   { value: 'thuyet-minh', label: 'Thuyết minh' },
   { value: 'long-tieng', label: 'Lồng tiếng' },
 ] as const;
-
-export interface AppliedFilters {
-  category: string;
-  year: string;
-  lang: string;
-}
-
-export function buildSearchHref(keyword: string, filters: Partial<AppliedFilters>, page?: number) {
-  const params = new URLSearchParams();
-  if (keyword.trim()) params.set('keyword', keyword.trim());
-  if (filters.category) params.set('category', filters.category);
-  if (filters.year) params.set('year', filters.year);
-  if (filters.lang) params.set('lang', filters.lang);
-  if (page && page > 1) params.set('page', String(page));
-  const query = params.toString();
-  return query ? `/tim-kiem?${query}` : '/tim-kiem';
-}
 
 export function labelForCategory(slug: string) {
   return CATEGORY_OPTIONS.find((item) => item.slug === slug)?.label ?? slug;
