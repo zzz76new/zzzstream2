@@ -4,8 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import MovieUnavailable from '@/components/MovieUnavailable';
 import { Play } from 'lucide-react';
-import { getMovieDetail } from '@/lib/api';
-import { resolveMovies } from '@/lib/movieResolver';
+import { resolveMovie } from '@/lib/movieResolver';
 import { movieHref } from '@/lib/movieLinks';
 
 export default async function MoviePage({ params, searchParams }: {
@@ -13,11 +12,9 @@ export default async function MoviePage({ params, searchParams }: {
   searchParams: Promise<{ source?: string; original?: string; year?: string }>;
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const primary = await getMovieDetail(slug, 'kkphim').catch(() => null);
-  const choices = primary?.episodes.length ? null : await resolveMovies(slug, { originName: query.original, year: query.year }, primary);
-  const movie = choices ? (choices.kkphim.movie?.episodes.length ? choices.kkphim.movie : choices.nguonc.movie) : primary;
+  const movie = await resolveMovie(slug, { originName: query.original, year: query.year });
   if (!movie?.episodes.length) return <MovieUnavailable />;
-  const route = { ...movie, slug: choices?.kkphim.movie?.slug ?? slug };
+  const route = movie;
 
   const poster = movie.posterUrl || movie.thumbUrl;
   const firstServer = movie.episodes[0];
@@ -40,7 +37,6 @@ export default async function MoviePage({ params, searchParams }: {
             <h1 className="break-words text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
               {movie.name}
             </h1>
-            {movie.source === 'nguonc' && <p role="status" className="text-sm">Đang dùng Máy chủ 2</p>}
             {movie.originName && (
               <p className="text-sm text-[var(--text-muted)] break-words">{movie.originName}</p>
             )}

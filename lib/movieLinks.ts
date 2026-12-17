@@ -4,7 +4,6 @@ export function movieHref(movie: Pick<UnifiedMovie, 'slug' | 'source'> & Partial
   const slug = encodeURIComponent(movie.slug);
   const path = episode ? `/xem-phim/${slug}/${encodeURIComponent(episode)}` : `/phim/${slug}`;
   const query = new URLSearchParams();
-  if (movie.source === 'nguonc') query.set('source', 'nguonc');
   if (movie.originName && movie.year) {
     query.set('original', movie.originName);
     query.set('year', String(movie.year));
