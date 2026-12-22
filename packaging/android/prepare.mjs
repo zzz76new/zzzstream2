@@ -31,8 +31,8 @@ const root = new URL('./', import.meta.url);
 const native = new URL('android/app/src/main/', root);
 const version = releaseVersion();
 const versionedUserAgent = target === 'tv'
-  ? `ZzzStreamTV/${version.name} Android TV Leanback`
-  : `ZzzStreamMobile/${version.name}`;
+  ? `ZzzStreamTV/${version.name} Android TV Leanback ZzzNativeUpdater`
+  : `ZzzStreamMobile/${version.name} ZzzNativeUpdater`;
 
 function cap(...args) {
   const cli = fileURLToPath(new URL('node_modules/@capacitor/cli/bin/capacitor', root));
@@ -51,6 +51,23 @@ if (profile.includeBanner) {
   await copyFile(new URL('tv-banner.png', root), new URL('res/drawable-xhdpi/zzzstream_tv_banner.png', native));
   // Capacitor regenerates this file on every sync, including when switching back to mobile.
   await appendFile(new URL('android/app/capacitor.build.gradle', root), "\napply from: '../../tv/tv.gradle'\n");
+}
+
+// Ensure FileProvider can expose downloaded update APKs from internal cacheDir/updates/.
+const filePathsXml = new URL('res/xml/file_paths.xml', native);
+if (await access(filePathsXml).then(() => true, () => false)) {
+  const xml = await readFile(filePathsXml, 'utf8');
+  if (!xml.includes('path="updates/"')) {
+    const updatedXml = xml.replace('</paths>', '    <cache-path name="zzz_updates" path="updates/" />\n</paths>');
+    await writeFile(filePathsXml, updatedXml, 'utf8');
+  }
+} else {
+  await mkdir(new URL('res/xml/', native), { recursive: true });
+  await writeFile(
+    filePathsXml,
+    '<?xml version="1.0" encoding="utf-8"?>\n<paths>\n    <cache-path name="zzz_updates" path="updates/" />\n</paths>\n',
+    'utf8',
+  );
 }
 
 // Keep distinct package IDs and display names so Mobile and TV APKs never collide.
@@ -88,26 +105,63 @@ if (await access(generatedConfig).then(() => true, () => false)) {
   await writeFile(generatedConfig, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
 }
 
-// Flush persistent WebView cookies during normal exit and backgrounding.
-const mainActivity = new URL('java/vn/zzzstream/app/MainActivity.java', native);
+// Copy shared native APK updater and write MainActivity (cookies, caching, launch update check).
+const javaDir = new URL('java/vn/zzzstream/app/', native);
+await mkdir(javaDir, { recursive: true });
+await copyFile(new URL('shared/java/AppUpdateManager.java', root), new URL('AppUpdateManager.java', javaDir));
+
+const mainActivity = new URL('MainActivity.java', javaDir);
 const customMainActivity = `package vn.zzzstream.app;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.CookieManager;
 import android.webkit.WebSettings;
+import android.webkit.WebView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import com.getcapacitor.BridgeActivity;
 
-public class MainActivity extends BridgeActivity {
+public class MainActivity extends BridgeActivity implements AppUpdateManager.Host {
+    private AppUpdateManager appUpdateManager;
+    private final ActivityResultLauncher<Intent> unknownSourcesLauncher = registerForActivityResult(
+        new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (appUpdateManager != null) appUpdateManager.onUnknownSourcesResult();
+        });
+
+    protected String updatePlatform() {
+        return "mobile";
+    }
+
+    @Override
+    public boolean canShowUpdatePopup() {
+        return !isFinishing() && !isDestroyed();
+    }
+
+    @Override
+    public void requestUnknownSourcesPermission(Intent intent) {
+        unknownSourcesLauncher.launch(intent);
+    }
+
+    @Override
+    public WebView getAppWebView() {
+        return this.bridge != null ? this.bridge.getWebView() : null;
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
-        if (this.bridge != null && this.bridge.getWebView() != null) {
-            cookieManager.setAcceptThirdPartyCookies(this.bridge.getWebView(), true);
-            WebSettings settings = this.bridge.getWebView().getSettings();
+        WebView view = getAppWebView();
+        if (view != null) {
+            cookieManager.setAcceptThirdPartyCookies(view, true);
+            WebSettings settings = view.getSettings();
             settings.setDomStorageEnabled(true);
+            settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         }
+        appUpdateManager = new AppUpdateManager(this, this, updatePlatform());
+        appUpdateManager.checkOnLaunch();
     }
 
     @Override
@@ -121,9 +175,14 @@ public class MainActivity extends BridgeActivity {
         CookieManager.getInstance().flush();
         super.onStop();
     }
+
+    @Override
+    public void onDestroy() {
+        if (appUpdateManager != null) appUpdateManager.destroy();
+        super.onDestroy();
+    }
 }
 `;
-await mkdir(new URL('java/vn/zzzstream/app/', native), { recursive: true });
 await writeFile(mainActivity, customMainActivity, 'utf8');
 
 console.log(`Prepared ${profile.appName} (${profile.appId}) v${version.name} (${version.code})`);

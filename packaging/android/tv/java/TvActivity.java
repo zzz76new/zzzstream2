@@ -53,6 +53,17 @@ public final class TvActivity extends MainActivity {
     private boolean skipping;
     private String runtime;
     private boolean hasMessages;
+
+    @Override protected String updatePlatform() {
+        return "tv";
+    }
+
+    @Override public boolean canShowUpdatePopup() {
+        return super.canShowUpdatePopup()
+            && errorPanel == null
+            && (intro == null || !intro.isAttachedToWindow());
+    }
+
     private final ActivityResultLauncher<Intent> voice = registerForActivityResult(
         new ActivityResultContracts.StartActivityForResult(), result -> {
             Intent data = result.getData();

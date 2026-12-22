@@ -326,32 +326,54 @@ const SCOPED_HERO_STYLES = `
 .zzz-c3d-controls {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  margin-top: 0.7rem;
-  padding: 0.3rem 0.45rem;
+  max-width: 100%;
+  gap: 0.25rem;
+  margin-top: 0.55rem;
+  padding: 0 0.2rem;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(10, 10, 16, 0.62);
 }
 
 .zzz-c3d-arrow {
+  position: relative;
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 48px;
+  height: 48px;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
+  border: 0;
+  background: transparent;
   color: #f4f4f8;
   cursor: pointer;
   transition: transform 160ms ease, opacity 160ms ease;
 }
 
-.zzz-c3d-arrow:hover {
-  transform: scale(1.08);
+.zzz-c3d-arrow::before {
+  content: "";
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  z-index: 0;
+}
+
+.zzz-c3d-arrow > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.zzz-c3d-arrow:hover::before {
   background: rgba(225, 29, 72, 0.28);
   border-color: rgba(251, 41, 87, 0.65);
+}
+
+.zzz-c3d-arrow:hover {
+  transform: scale(1.08);
 }
 
 .zzz-c3d-arrow:active {
@@ -361,8 +383,8 @@ const SCOPED_HERO_STYLES = `
 .zzz-c3d-dots {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding-inline: 0.2rem;
+  gap: 0.12rem;
+  padding-inline: 0.1rem;
 }
 
 .zzz-c3d-dot {
@@ -370,9 +392,9 @@ const SCOPED_HERO_STYLES = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 24px;
-  padding: 0;
+  min-width: 24px;
+  height: 48px;
+  padding: 0 3px;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -430,6 +452,21 @@ const SCOPED_HERO_STYLES = `
 }
 
 /* Low-end device & Android TV simplified shadows (keeps crisp red border without heavy blur) */
+.zzz-hero-spotlight[data-low-end="true"] .zzz-hero-bg-layer:not(.is-active),
+.zzz-hero-spotlight[data-low-end="true"] .zzz-hero-bg-layer:not(.is-active) .zzz-hero-bg-media {
+  will-change: auto;
+}
+
+.zzz-hero-spotlight[data-low-end="true"] .zzz-hero-bg-layer.is-active .zzz-hero-bg-media {
+  transform: scale(1.01) translateZ(0);
+  transition: none;
+}
+
+.zzz-hero-spotlight[data-low-end="true"] .zzz-hero-bg-layer.is-main-poster.is-active .zzz-hero-bg-media {
+  transform: scale(1.17) translateZ(0);
+  transition: none;
+}
+
 .zzz-hero-spotlight[data-low-end="true"] .zzz-c3d-card-clip {
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
 }
@@ -458,13 +495,18 @@ html.is-tv .zzz-c3d-controls {
 }
 
 html.is-tv .zzz-c3d-arrow {
+  width: 34px;
+  height: 34px;
+}
+
+html.is-tv .zzz-c3d-arrow::before {
   width: 26px;
   height: 26px;
 }
 
 html.is-tv .zzz-c3d-dot {
-  width: 16px;
-  height: 18px;
+  min-width: 18px;
+  height: 32px;
 }
 
 @media (prefers-reduced-motion: reduce) {

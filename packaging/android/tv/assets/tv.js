@@ -162,6 +162,10 @@ function installTv(css, lite, speech) {
   }
 
   function closePopup() {
+    if (one('[data-zzz-update-modal] [data-update-dismiss]')) {
+      one('[data-zzz-update-modal] [data-update-dismiss]').click();
+      return true;
+    }
     if (root.hasAttribute('data-episodes')) {
       root.removeAttribute('data-episodes');
       focus(one('.tv-episodes') || player || one('.streamx-embedded-frame iframe'), false);
@@ -368,8 +372,9 @@ function installTv(css, lite, speech) {
 
   function navigate(key, active, repeat) {
     const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
-    const scope = root.hasAttribute('data-episodes') ? one(lastEmbed ? '.streamx-watch-page' : '.streamx-episodes')
-      : one('.streamx-settings-panel') || one('.streamx-resume-panel:not([data-dismissed])');
+    const scope = one('[data-zzz-update-modal]')
+      || (root.hasAttribute('data-episodes') ? one(lastEmbed ? '.streamx-watch-page' : '.streamx-episodes')
+        : one('.streamx-settings-panel') || one('.streamx-resume-panel:not([data-dismissed])'));
     if (player && !scope) {
       if (horizontal && (active === player || active.closest('.streamx-seek') || player.dataset.tvControls === 'off')) {
         seek(key === 'ArrowRight' ? 1 : -1, repeat);
@@ -400,6 +405,20 @@ function installTv(css, lite, speech) {
       }
     }
     const row = active.closest(rows);
+    if (!scope && !player && active.matches('.zzz-c3d-card')) {
+      if (horizontal) {
+        const selector = key === 'ArrowLeft'
+          ? '.zzz-c3d-arrow[aria-label="Cảnh trước"]'
+          : '.zzz-c3d-arrow[aria-label="Cảnh tiếp theo"]';
+        one(selector)?.click();
+        requestAnimationFrame(() => focus(one('.zzz-c3d-card[data-front="true"]'), false));
+        return;
+      }
+      if (key === 'ArrowUp') {
+        const watchBtn = one('.zzz-hero-meta a');
+        if (watchBtn) { focus(watchBtn); return; }
+      }
+    }
     const area = scope || (horizontal && row) || (root.hasAttribute('data-cinema') && player) || document;
     const options = all(targets, area).filter(visible);
     const inRail = active.closest(rail);
@@ -479,6 +498,16 @@ function installTv(css, lite, speech) {
       else {
         showControls();
         frameIntoView();
+      }
+      return;
+    }
+    if (el.matches('.zzz-c3d-card[data-front="true"]')) {
+      const heroLink = one('.zzz-hero-meta a[href]');
+      if (heroLink) {
+        remember(el);
+        shortcut = heroLink.pathname + heroLink.search;
+        root.setAttribute('data-opening', '');
+        setTimeout(() => { shortcut = null; root.removeAttribute('data-opening'); }, 10000);
       }
       return;
     }

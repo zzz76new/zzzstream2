@@ -15,11 +15,11 @@ export default function Navbar() {
   }, [isDark]);
 
   return (
-    <header className="streamx-navbar streamx-page-gutters sticky top-0 z-40 w-full max-w-full bg-[var(--bg-header)] backdrop-blur-xl border-b border-[var(--border-subtle)] py-2 transition-colors duration-200">
+    <header className="streamx-navbar streamx-page-gutters sticky top-0 z-40 w-full max-w-full bg-[var(--bg-header)] backdrop-blur-xl border-b border-[var(--border-subtle)] pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] transition-colors duration-200">
       <div className="streamx-navbar-inner flex md:grid md:grid-cols-12 items-center justify-between w-full max-w-[1440px] mx-auto gap-2 sm:gap-4 min-w-0">
         {/* BÊN TRÁI: Thương hiệu ZzzStream (mobile) */}
         <div className="streamx-navbar-brand-desktop md:col-span-3 flex items-center justify-start shrink-0">
-          <Link href="/" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] lg:hidden">
+          <Link href="/" className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] lg:hidden">
             <BrandLogo compact />
           </Link>
         </div>
@@ -37,7 +37,7 @@ export default function Navbar() {
             aria-label={isDark ? 'Chuyển sang Chế độ Sáng' : 'Chuyển sang Chế độ Tối'}
             aria-pressed={!isDark}
             title={isDark ? 'Chuyển sang Chế độ Sáng' : 'Chuyển sang Chế độ Tối'}
-            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:scale-95 transition-colors border border-transparent hover:border-[var(--border-strong)] shrink-0"
+            className="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:scale-95 transition-colors border border-transparent hover:border-[var(--border-strong)] shrink-0"
           >
             {isDark ? (
               <Sun className="w-5 h-5 text-amber-400" aria-hidden="true" />

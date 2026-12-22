@@ -97,6 +97,20 @@ html[data-zzz-tv] .movie-card-3d p { font-size: .85rem; }
 html[data-zzz-tv] .zzz-hero-content,
 html[data-zzz-tv] .zzz-hero-frame { max-height: none !important; min-height: 29vh !important; }
 html[data-zzz-tv] .zzz-hero-content { max-width: 72%; }
+html[data-zzz-tv] .zzz-hero-content:has(.zzz-c3d-column) { max-width: 100% !important; }
+html[data-zzz-tv] .zzz-hero-content:has(.zzz-c3d-column) .zzz-hero-meta { max-width: 50% !important; }
+html[data-zzz-tv] .zzz-c3d-column {
+  --c3d-card-w: clamp(132px, 12vw, 210px);
+  --c3d-card-h: clamp(75px, 6.8vw, 120px);
+  --c3d-radius: clamp(128px, 11.6vw, 206px);
+  --c3d-stage-h: clamp(126px, 19vh, 190px);
+  width: 48% !important;
+  flex-shrink: 0;
+}
+html[data-zzz-tv] .zzz-c3d-controls { gap: .15rem; padding: 0 .2rem; margin-top: .2rem; }
+html[data-zzz-tv] .zzz-c3d-arrow { width: 2.2rem !important; height: 2.2rem !important; }
+html[data-zzz-tv] .zzz-c3d-arrow::before { width: 1.7rem !important; height: 1.7rem !important; }
+html[data-zzz-tv] .zzz-c3d-dot { min-width: 1.25rem !important; height: 2rem !important; }
 html[data-zzz-tv] .streamx-home-main .movie-card-3d img { transition: opacity 220ms ease-out !important; }
 html[data-zzz-tv] :is(.streamx-settings-panel,.streamx-resume-panel,.streamx-next-panel,.streamx-search-suggestions) {
   animation: tv-popup 180ms ease-out;

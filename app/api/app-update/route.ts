@@ -8,6 +8,7 @@ interface GithubAsset {
 interface GithubRelease {
   tag_name?: string;
   html_url?: string;
+  body?: string;
   draft?: boolean;
   prerelease?: boolean;
   published_at?: string;
@@ -17,6 +18,8 @@ interface GithubRelease {
 export interface PlatformReleaseInfo {
   tag: string;
   version: string;
+  versionCode: number;
+  changelog: string[];
   pageUrl: string;
   downloadUrl: string;
   fileName: string;
@@ -30,6 +33,35 @@ function normalizeVersion(tag: string): string {
   return tag.replace(/^tv-/, '').replace(/^v/i, '').trim();
 }
 
+function computeVersionCode(tag: string, body?: string): number {
+  const override = body?.match(/<!--\s*versionCode\s*:\s*(\d+)\s*-->/i);
+  if (override) {
+    const parsed = Number.parseInt(override[1], 10);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  const clean = normalizeVersion(tag);
+  const match = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})(?:-[0-9A-Za-z.-]+)?$/.exec(clean);
+  if (!match) return 0;
+  const [, major, minor, patch] = match;
+  return Number(major) * 1_000_000 + Number(minor) * 1_000 + Number(patch) + 1;
+}
+
+function parseChangelog(body?: string): string[] {
+  const items: string[] = [];
+  for (const rawLine of (body ?? '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || !/^[-*•]\s+/.test(line)) continue;
+    const text = line
+      .replace(/^[-*•]\s+/, '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .trim();
+    if (text) items.push(text);
+    if (items.length >= 4) break;
+  }
+  return items.length > 0 ? items : ['Cập nhật giao diện, hiệu năng và sửa lỗi mới nhất.'];
+}
+
 function buildInfo(release: GithubRelease, asset?: GithubAsset): PlatformReleaseInfo | null {
   const tag = release.tag_name?.trim() ?? '';
   const pageUrl = release.html_url?.trim() ?? '';
@@ -37,6 +69,8 @@ function buildInfo(release: GithubRelease, asset?: GithubAsset): PlatformRelease
   return {
     tag,
     version: normalizeVersion(tag),
+    versionCode: computeVersionCode(tag, release.body),
+    changelog: parseChangelog(release.body),
     pageUrl,
     downloadUrl: asset?.browser_download_url?.trim() || pageUrl,
     fileName: asset?.name?.trim() || '',
