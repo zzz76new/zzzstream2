@@ -3,6 +3,7 @@ import Navbar from '@/components/Navbar';
 import Sidebar from '@/components/Sidebar';
 import BottomNav from '@/components/BottomNav';
 import DeviceSyncRuntime from '@/components/DeviceSyncRuntime';
+import SessionPersistence from '@/components/SessionPersistence';
 import BrandIntro from '@/components/BrandIntro';
 import TvDpadNav from '@/components/TvDpadNav';
 import './globals.css';
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: tvModeScript }} />
       </head>
       <body className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200">
+        <SessionPersistence />
         <DeviceSyncRuntime />
         <TvDpadNav />
         <BrandIntro />

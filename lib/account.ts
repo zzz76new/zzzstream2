@@ -1,4 +1,3 @@
-
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 
@@ -34,8 +33,24 @@ export function verifySession(value?: string) {
   return sig.length === expected.length && timingSafeEqual(Buffer.from(sig, 'utf8'), Buffer.from(expected, 'utf8')) ? id : null;
 }
 
+export async function currentSessionToken() {
+  const token = (await cookies()).get(sessionCookie)?.value;
+  return token && verifySession(token) ? token : null;
+}
+
 export async function currentAccount() {
   return verifySession((await cookies()).get(sessionCookie)?.value);
+}
+
+export function persistentCookieOptions() {
+  return {
+    path: '/',
+    maxAge: sessionAge,
+    // Include explicit Expires alongside Max-Age so older Android TV WebViews persist cookies to disk
+    expires: new Date(Date.now() + sessionAge * 1000),
+    sameSite: 'lax' as const,
+    secure: process.env.NODE_ENV === 'production' || !!process.env.VERCEL,
+  };
 }
 
 export function accountHistoryKey(id: string) {

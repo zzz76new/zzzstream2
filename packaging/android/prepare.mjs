@@ -83,4 +83,44 @@ if (await access(generatedConfig).then(() => true, () => false)) {
   await writeFile(generatedConfig, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
 }
 
+// Persist Android WebView cookies & DOM storage immediately to disk when app pauses/stops
+// so ID login is NEVER lost when closing the app on Android TV or Mobile.
+const mainActivity = new URL('java/vn/zzzstream/app/MainActivity.java', native);
+const customMainActivity = `package vn.zzzstream.app;
+
+import android.os.Bundle;
+import android.webkit.CookieManager;
+import android.webkit.WebSettings;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            cookieManager.setAcceptThirdPartyCookies(this.bridge.getWebView(), true);
+            WebSettings settings = this.bridge.getWebView().getSettings();
+            settings.setDomStorageEnabled(true);
+            settings.setDatabaseEnabled(true);
+        }
+    }
+
+    @Override
+    public void onPause() {
+        CookieManager.getInstance().flush();
+        super.onPause();
+    }
+
+    @Override
+    public void onStop() {
+        CookieManager.getInstance().flush();
+        super.onStop();
+    }
+}
+`;
+await mkdir(new URL('java/vn/zzzstream/app/', native), { recursive: true });
+await writeFile(mainActivity, customMainActivity, 'utf8');
+
 console.log(`Prepared ${profile.appName} (${profile.appId}) v${version.name} (${version.code})`);

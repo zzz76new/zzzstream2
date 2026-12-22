@@ -1,27 +1,40 @@
-
 'use server';
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { accountCookie, currentAccount, idPattern, issueSession, sessionAge, sessionCookie } from '@/lib/account';
+import {
+  accountCookie,
+  currentAccount,
+  idPattern,
+  issueSession,
+  persistentCookieOptions,
+  sessionCookie,
+} from '@/lib/account';
 import { neonWatchSync } from '@/lib/neonWatchSync';
 
 let bucket = -1;
 let attempts = 0;
 
-async function allowLogin() {
-  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (url) {
-    try {
-      return !!await neonWatchSync(url, 'streamx-login-limit', 'read', [], 8);
-    } catch { return false; }
-  }
+function allowLoginInMemory() {
   const minute = Math.floor(Date.now() / 60_000);
   if (minute !== bucket) {
     bucket = minute;
     attempts = 0;
   }
   return ++attempts <= 8;
+}
+
+async function allowLogin() {
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (url) {
+    try {
+      return !!await neonWatchSync(url, 'streamx-login-limit', 'read', [], 8);
+    } catch {
+      // Fallback to in-memory limiter if Neon is cold-starting/unreachable so valid users aren't locked out
+      return allowLoginInMemory();
+    }
+  }
+  return allowLoginInMemory();
 }
 
 export async function login(form: FormData) {
@@ -33,7 +46,7 @@ export async function login(form: FormData) {
   if (!session) redirect('/tai-khoan?loi=id');
 
   const jar = await cookies();
-  const options = { path: '/', maxAge: sessionAge, sameSite: 'lax' as const, secure: !!process.env.VERCEL };
+  const options = persistentCookieOptions();
   jar.set(sessionCookie, session, { ...options, httpOnly: true });
   jar.set(accountCookie, id, options);
   redirect('/');
@@ -43,5 +56,5 @@ export async function logout() {
   const jar = await cookies();
   jar.delete(sessionCookie);
   jar.delete(accountCookie);
-  redirect('/');
+  redirect('/?logged_out=1');
 }

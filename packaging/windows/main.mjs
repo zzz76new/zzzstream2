@@ -43,4 +43,7 @@ app.whenReady().then(() => {
   profile.setPermissionCheckHandler((_contents, permission, origin) => allowed(permission, origin));
   openWindow();
 });
+app.on('before-quit', () => {
+  void session.fromPartition(partition).cookies.flushStore().catch(() => {});
+});
 app.on('window-all-closed', () => app.quit());
