@@ -39,7 +39,7 @@ function findBestCandidate(active: HTMLElement, candidates: HTMLElement[], key: 
   let bestScore = Number.POSITIVE_INFINITY;
 
   for (const el of candidates) {
-    if (el === active) continue;
+    if (el === active || el.contains(active) || active.contains(el)) continue;
     const rect = el.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;

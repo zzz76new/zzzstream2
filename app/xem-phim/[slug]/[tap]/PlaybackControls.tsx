@@ -430,7 +430,7 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
     (range) => Number.isFinite(range.start) && Number.isFinite(range.end) && range.end > range.start && media.time >= range.start && media.time < range.end - 0.5
   );
   const sponsorLabel = activeSkipRange?.reason ?? visualSponsorLabel ?? null;
-  const lastAutoSkippedRef = useRef<string>('');
+  const lastAutoSkipAtRef = useRef(0);
   const lastVisualSkipAtRef = useRef(0);
 
   useEffect(() => {
@@ -438,25 +438,48 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
     const video = videoRef.current;
     if (!video) return;
 
-    if (activeSkipRange) {
-      const key = `${activeSkipRange.start}-${activeSkipRange.end}`;
-      if (lastAutoSkippedRef.current === key) return;
-      lastAutoSkippedRef.current = key;
-      try {
-        video.currentTime = activeSkipRange.end;
-        setNotice('Đã tự bỏ qua nhà tài trợ');
-      } catch { /* Source may not be ready to seek yet. */ }
-      return;
-    }
+    const tryAutoSkip = () => {
+      if (video.readyState < 1 || video.seeking) return;
+      const now = Date.now();
+      const current = video.currentTime;
+      const matchedRange = skipRanges.find(
+        (range) => Number.isFinite(range.start) && Number.isFinite(range.end) && range.end > range.start && current >= range.start && current < range.end - 0.5
+      );
+      if (matchedRange && now - lastAutoSkipAtRef.current >= 1200) {
+        lastAutoSkipAtRef.current = now;
+        try {
+          const target = Math.min(video.duration || matchedRange.end + 0.25, matchedRange.end + 0.25);
+          video.currentTime = target;
+          onManualSeek();
+          setNotice('Đã tự bỏ qua nhà tài trợ');
+        } catch {
+          lastAutoSkipAtRef.current = 0;
+        }
+        return;
+      }
 
-    if (visualSponsorLabel && Date.now() - lastVisualSkipAtRef.current >= 900) {
-      lastVisualSkipAtRef.current = Date.now();
-      try {
-        video.currentTime = Math.min(video.duration || video.currentTime + 3, video.currentTime + 3);
-        setNotice('Đã tự bỏ qua nhà tài trợ');
-      } catch { /* Ignore seek errors when source is unavailable. */ }
-    }
-  }, [autoSkipSponsor, activeSkipRange, visualSponsorLabel, videoRef]);
+      if (!matchedRange && visualSponsorLabel && now - lastVisualSkipAtRef.current >= 1200) {
+        lastVisualSkipAtRef.current = now;
+        try {
+          video.currentTime = Math.min(video.duration || current + 3, current + 3);
+          onManualSeek();
+          setNotice('Đã tự bỏ qua nhà tài trợ');
+        } catch {
+          lastVisualSkipAtRef.current = 0;
+        }
+      }
+    };
+
+    tryAutoSkip();
+    video.addEventListener('timeupdate', tryAutoSkip);
+    video.addEventListener('seeked', tryAutoSkip);
+    video.addEventListener('loadedmetadata', tryAutoSkip);
+    return () => {
+      video.removeEventListener('timeupdate', tryAutoSkip);
+      video.removeEventListener('seeked', tryAutoSkip);
+      video.removeEventListener('loadedmetadata', tryAutoSkip);
+    };
+  }, [autoSkipSponsor, skipRanges, visualSponsorLabel, videoRef, onManualSeek]);
 
   useEffect(() => {
     if (!notice) return;
