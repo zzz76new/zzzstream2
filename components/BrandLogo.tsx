@@ -13,13 +13,13 @@ export default function BrandLogo({
       <Image
         src={icon}
         alt="ZzzStream"
-        width={40}
-        height={40}
+        width={48}
+        height={48}
         priority
-        className="h-9 w-9 shrink-0 rounded-lg object-contain mix-blend-lighten sm:h-10 sm:w-10"
+        className="h-10 w-10 shrink-0 rounded-lg object-contain mix-blend-lighten sm:h-12 sm:w-12"
       />
       {!compact && (
-        <span className="text-lg font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
+        <span className="text-xl font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap sm:text-[1.4rem]">
           Zzz<span className="text-[var(--accent)]">Stream</span>
         </span>
       )}

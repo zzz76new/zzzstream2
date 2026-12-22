@@ -93,6 +93,10 @@ button:focus-visible,
   }
 }
 
+.streamx-sidebar-logo-compact {
+  display: none;
+}
+
 /* Explicit Android TV / Smart TV 10-foot UI (independent of CSS viewport width!) */
 html.is-tv .streamx-bottom-nav {
   display: none !important;
