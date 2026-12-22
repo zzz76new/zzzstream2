@@ -37,17 +37,14 @@ jobs:
       - name: Check sponsor fingerprint script
         run: node --check scripts/sponsor-fingerprint.mjs
 
-      - name: Generate Next.js route types
-        run: npx --no-install next typegen
-
-      - name: Type check
-        run: npx --no-install tsc --noEmit
-
       - name: Lint
         run: npm run lint
 
       - name: Build Next.js
         run: npm run build
+
+      - name: Type check
+        run: npx --no-install tsc --noEmit
 
   build-windows:
     name: Đóng gói Windows PC (.exe)
