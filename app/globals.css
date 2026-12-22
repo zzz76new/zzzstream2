@@ -66,16 +66,166 @@ button:focus-visible,
 [data-tv-focusable="true"]:focus-visible {
   outline: 2.5px solid var(--focus-ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.24), 0 0 20px rgba(225, 29, 72, 0.35);
 }
 
-@media (min-width: 1920px) {
-  body {
-    font-size: 1.125rem;
+@keyframes zzzFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
   }
-  main {
-    max-width: 1760px;
-    padding: 2rem 3rem;
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.zzz-fade-up {
+  animation: zzzFadeUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.zzz-hero-image {
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .zzz-hero-spotlight:hover .zzz-hero-image {
+    transform: scale(1.03);
+  }
+}
+
+/* Explicit Android TV / Smart TV 10-foot UI (independent of CSS viewport width!) */
+html.is-tv .streamx-bottom-nav {
+  display: none !important;
+}
+
+html.is-tv .streamx-sidebar {
+  display: flex !important;
+  width: 88px !important;
+  padding: 1.25rem 0.65rem !important;
+  align-items: center !important;
+  gap: 1.5rem !important;
+  background-color: #0e0e14 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+html.is-tv .streamx-sidebar-logo {
+  padding: 0.25rem !important;
+  justify-content: center !important;
+}
+
+html.is-tv .streamx-sidebar-logo-full {
+  display: none !important;
+}
+
+html.is-tv .streamx-sidebar-logo-compact {
+  display: inline-flex !important;
+}
+
+html.is-tv .streamx-sidebar-nav {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+  gap: 0.65rem !important;
+}
+
+html.is-tv .streamx-sidebar-link {
+  width: 56px !important;
+  height: 56px !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  border-radius: 16px !important;
+}
+
+html.is-tv .streamx-sidebar-icon {
+  width: 26px !important;
+  height: 26px !important;
+}
+
+html.is-tv .streamx-sidebar-label {
+  display: none !important;
+}
+
+html.is-tv .streamx-shell {
+  padding-left: 88px !important;
+  padding-bottom: 2.5rem !important;
+}
+
+/* Drop heavy backdrop blur on TV hardware for locked 60fps scrolling & D-pad moves */
+html.is-tv .streamx-navbar {
+  background-color: rgba(19, 19, 25, 0.94) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding-top: 0.6rem !important;
+  padding-bottom: 0.6rem !important;
+}
+
+html.is-tv .streamx-navbar-brand-desktop {
+  display: none !important;
+}
+
+html.is-tv .streamx-home-main {
+  max-width: 100% !important;
+  padding: 1.5rem 2rem 3rem !important;
+  gap: 2.25rem !important;
+}
+
+html.is-tv .zzz-hero-spotlight {
+  border-radius: 24px !important;
+}
+
+html.is-tv .zzz-hero-title {
+  font-size: clamp(1.85rem, 3.2vw, 3rem) !important;
+}
+
+html.is-tv .streamx-tv-grid,
+html.is-tv .streamx-continue-row {
+  display: flex !important;
+  overflow-x: auto !important;
+  scroll-snap-type: x proximity !important;
+  gap: 1.25rem !important;
+  margin-left: -0.5rem !important;
+  margin-right: -0.5rem !important;
+  padding: 0.75rem 0.5rem 1rem !important;
+  scrollbar-width: none !important;
+}
+
+html.is-tv .streamx-tv-grid::-webkit-scrollbar,
+html.is-tv .streamx-continue-row::-webkit-scrollbar {
+  display: none !important;
+}
+
+html.is-tv .streamx-tv-grid > *,
+html.is-tv .streamx-continue-row > * {
+  flex: 0 0 clamp(165px, 18vw, 235px) !important;
+  width: auto !important;
+  max-width: none !important;
+}
+
+/* GPU-only TV focus motion: crisp crimson ring + transform scale, zero heavy blur shadows */
+html.is-tv .movie-card-3d {
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), border-color 140ms ease-out !important;
+}
+
+html.is-tv .movie-card-3d:focus-visible {
+  transform: scale(1.055) translateZ(0) !important;
+  outline: 3px solid #e11d48 !important;
+  outline-offset: 2px !important;
+  border-color: #e11d48 !important;
+  will-change: transform;
+  z-index: 5;
+}
+
+html.is-tv .zzz-fade-up {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zzz-fade-up {
+    animation: none !important;
+  }
+  .zzz-hero-image {
+    transition: none !important;
   }
 }
 

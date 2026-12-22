@@ -21,8 +21,15 @@ export default function TvDpadNav() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       if (isTypingOrVideoControl(event.target)) return;
+
+      if (event.key === 'BrowserBack' || (event.key === 'Backspace' && document.documentElement.classList.contains('is-tv'))) {
+        event.preventDefault();
+        window.history.back();
+        return;
+      }
+
+      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
 
       const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const items = Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
@@ -30,10 +37,14 @@ export default function TvDpadNav() {
       );
       if (!items.length) return;
 
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isTv = document.documentElement.classList.contains('is-tv');
+      const scrollBehavior: ScrollBehavior = prefersReduced || isTv ? 'auto' : 'smooth';
+
       if (!active || !items.includes(active)) {
         const first = items.find((el) => el.closest('main')) ?? items[0];
-        first?.focus();
-        first?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        first?.focus({ preventScroll: true });
+        first?.scrollIntoView({ behavior: scrollBehavior, block: 'nearest', inline: 'center' });
         return;
       }
 
@@ -72,7 +83,7 @@ export default function TvDpadNav() {
       if (best) {
         event.preventDefault();
         best.focus({ preventScroll: true });
-        best.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        best.scrollIntoView({ behavior: scrollBehavior, block: 'nearest', inline: 'center' });
       }
     };
 

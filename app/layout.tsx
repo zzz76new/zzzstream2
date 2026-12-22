@@ -20,15 +20,20 @@ export const viewport: Viewport = {
   themeColor: '#131319',
 };
 
+const tvModeScript = `(function(){try{var q=new URLSearchParams(location.search).get('mode');if(q==='tv')sessionStorage.setItem('zzzstream:mode','tv');else if(q==='mobile')sessionStorage.setItem('zzzstream:mode','mobile');var s=sessionStorage.getItem('zzzstream:mode');var u=/Android TV|GoogleTV|Leanback|AFT[A-Z]|BRAVIA|SmartTV|SMART-TV|Tizen|Web0S|NetCast|MiBOX|MiTV|Roku|AppleTV|Shield|HbbTV|CrKey/i.test(navigator.userAgent);if(s==='tv'||(!s&&u))document.documentElement.classList.add('is-tv');}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" className="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: tvModeScript }} />
+      </head>
       <body className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200">
         <DeviceSyncRuntime />
         <TvDpadNav />
         <BrandIntro />
         <Sidebar />
-        <div className="w-full min-w-0 max-w-full pb-28 lg:pb-0 lg:pl-60">
+        <div className="streamx-shell w-full min-w-0 max-w-full pb-28 lg:pb-0 lg:pl-60">
           <Navbar />
           <div className="pb-[env(safe-area-inset-bottom)] lg:pb-0">{children}</div>
         </div>

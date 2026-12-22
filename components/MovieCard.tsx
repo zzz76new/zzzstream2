@@ -11,7 +11,7 @@ export default function MovieCard({ movie }: { movie: UnifiedMovie }) {
   return (
     <Link
       href={movieHref(movie)}
-      className="movie-card-3d group relative flex flex-col w-full min-w-0 bg-[var(--bg-surface)] rounded-xl overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] active:scale-[0.98]"
+      className="movie-card-3d snap-start group relative flex flex-col w-full min-w-0 bg-[var(--bg-surface)] rounded-xl overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] active:scale-[0.96]"
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-900">
         {posterSrc ? <Image

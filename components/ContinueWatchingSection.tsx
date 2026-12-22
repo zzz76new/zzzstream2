@@ -22,7 +22,7 @@ export default function ContinueWatchingSection() {
   if (!entries.length) return null;
 
   return (
-    <section aria-labelledby="continue-watching-heading" className="space-y-4">
+    <section aria-labelledby="continue-watching-heading" className="zzz-fade-up space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="h-5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden="true" />
@@ -43,14 +43,14 @@ export default function ContinueWatchingSection() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
+      <div className="streamx-continue-row flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-1 scrollbar-hide sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
         {entries.map((entry) => {
           const percent = watchProgressPercent(entry);
           return (
             <Link
               key={`${entry.source}:${entry.slug}`}
               href={movieHref(entry, entry.episode, entry.server)}
-              className="movie-card-3d group relative flex flex-col w-full min-w-0 bg-[var(--bg-surface)] rounded-xl overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] transition-colors duration-200 active:scale-[0.98]"
+              className="movie-card-3d snap-start shrink-0 w-[44vw] max-w-[200px] sm:w-auto sm:max-w-none group relative flex flex-col min-w-0 bg-[var(--bg-surface)] rounded-xl overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] transition-[transform,border-color] duration-150 active:scale-[0.96]"
             >
               <div className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-900">
                 {entry.poster ? (

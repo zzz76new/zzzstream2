@@ -7,9 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Phiên bản build (dạng v0.1.0, v1.0.0...)'
+        description: 'Phiên bản build (dạng v0.2.0, v1.0.0...)'
         required: false
-        default: 'v0.1.0'
+        default: 'v0.2.0'
+      build_windows:
+        description: 'Đóng gói thêm Windows PC (.exe)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -48,6 +53,7 @@ jobs:
 
   build-windows:
     name: Đóng gói Windows PC (.exe)
+    if: (github.event_name == 'workflow_dispatch' && inputs.build_windows) || contains(github.ref_name, 'win')
     needs: verify
     runs-on: windows-latest
     env:
@@ -224,7 +230,7 @@ jobs:
 
   release:
     name: Đăng bản cài đặt lên GitHub Releases
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build-android-mobile.result == 'success' && needs.build-android-tv.result == 'success'
     needs: [build-windows, build-android-mobile, build-android-tv]
     runs-on: ubuntu-latest
     steps:
@@ -243,11 +249,11 @@ jobs:
 
             | Thiết bị | File tải về | Ghi chú |
             | --- | --- | --- |
-            | 💻 **Windows (Laptop / PC)** | `ZzzStream-${{ github.ref_name }}-Windows-PC-x64.exe` | Bản cài đặt Windows 64-bit |
-            | 📱 **Android Mobile (Điện thoại / Tablet)** | `ZzzStream-${{ github.ref_name }}-Mobile-DienThoai.apk` | Package riêng `vn.zzzstream.mobile`, tên app **ZzzStream Mobile** |
-            | 📺 **Android TV (Smart TV / TV Box)** | `ZzzStream-${{ github.ref_name }}-AndroidTV-Tivi.apk` | Package riêng `vn.zzzstream.tv`, tên app **ZzzStream TV**, giao diện ngang Leanback + D-Pad |
+            | 📱 **Android Mobile (Điện thoại / Tablet)** | `ZzzStream-${{ github.ref_name }}-Mobile-DienThoai.apk` | `vn.zzzstream.mobile` · mở `?mode=mobile`, chuyển động mượt & hàng Xem tiếp cuộn ngang |
+            | 📺 **Android TV (Smart TV / TV Box)** | `ZzzStream-${{ github.ref_name }}-AndroidTV-Tivi.apk` | `vn.zzzstream.tv` · mở `?mode=tv`, giao diện TV riêng (Icon Rail 88px, Hero Banner, hàng ngang D-Pad mượt 60fps) |
 
-            > Cả 3 bản kết nối trực tiếp với `https://zzzstream.vercel.app` nên mỗi lần web cập nhật tính năng/giao diện mới, app trên máy tự nhận ngay không cần cài lại.
+            > Nếu cần bản **Windows (`.exe`)**, tải từ bản release `v0.1.0` hoặc chạy lại workflow bật tùy chọn `build_windows`.
+            > Cả 2 bản APK kết nối trực tiếp với `https://zzzstream.vercel.app`, nên sau khi web Vercel cập nhật code mới, giao diện TV và Mobile sẽ tự nhận ngay!
           files: |
             dist-release/*.exe
             dist-release/*.apk

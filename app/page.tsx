@@ -1,6 +1,7 @@
 import { connection } from 'next/server';
 import { getMovies } from '@/lib/api';
 import ContinueWatchingSection from '@/components/ContinueWatchingSection';
+import HeroSpotlight from '@/components/HeroSpotlight';
 import MovieGrid from './MovieGrid';
 
 const sections = [
@@ -12,16 +13,23 @@ const sections = [
 export default async function HomePage() {
   await connection();
   const results = await Promise.allSettled(sections.map(({ type }) => getMovies(type)));
+  const featured = results[0].status === 'fulfilled' ? results[0].value[0] : undefined;
 
   return (
-    <main className="mx-auto max-w-[1440px] space-y-10 p-4 sm:p-6 lg:p-8">
+    <main className="streamx-home-main mx-auto max-w-[1440px] space-y-8 p-4 sm:space-y-10 sm:p-6 lg:p-8">
       <h1 className="sr-only">Trang chủ ZzzStream</h1>
+      {featured && <HeroSpotlight movie={featured} />}
       <ContinueWatchingSection />
       {sections.map(({ title, type }, index) => {
         const result = results[index];
         const movies = result.status === 'fulfilled' ? result.value.slice(0, 12) : [];
         return (
-          <section key={type} aria-labelledby={type} className="space-y-4">
+          <section
+            key={type}
+            aria-labelledby={type}
+            className="zzz-fade-up space-y-4"
+            style={{ animationDelay: `${Math.min(index + 1, 4) * 55}ms` }}
+          >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="h-5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden="true" />
