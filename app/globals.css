@@ -93,6 +93,130 @@ button:focus-visible,
   }
 }
 
+/* 3D Circular Orbit Carousel for Featured Hero Scenes (GPU-only, 360deg seamless loop) */
+@keyframes zzzOrbitSpin {
+  from {
+    transform: rotateX(-8deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(-8deg) rotateY(-360deg);
+  }
+}
+
+.zzz-orbit-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+}
+
+.zzz-orbit-stage {
+  --orbit-card-w: 132px;
+  --orbit-card-h: 76px;
+  --orbit-radius: 122px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 134px;
+  perspective: 950px;
+  perspective-origin: 50% 44%;
+  user-select: none;
+}
+
+.zzz-orbit-glow {
+  position: absolute;
+  bottom: 4px;
+  width: 78%;
+  height: 26px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(225, 29, 72, 0.38) 0%, rgba(225, 29, 72, 0.08) 52%, transparent 78%);
+  pointer-events: none;
+}
+
+.zzz-orbit-ring {
+  position: relative;
+  width: var(--orbit-card-w);
+  height: var(--orbit-card-h);
+  transform-style: preserve-3d;
+  animation: zzzOrbitSpin 22s linear infinite;
+  will-change: transform;
+}
+
+.zzz-orbit-stage[data-paused="true"] .zzz-orbit-ring {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .zzz-orbit-stage:hover .zzz-orbit-ring,
+  .zzz-orbit-stage:focus-within .zzz-orbit-ring {
+    animation-play-state: paused;
+  }
+}
+
+.zzz-orbit-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: #14141c;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  transform: rotateY(var(--orbit-angle)) translateZ(var(--orbit-radius));
+  backface-visibility: visible;
+  cursor: pointer;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.zzz-orbit-card:hover,
+.zzz-orbit-card:focus-visible,
+.zzz-orbit-card.is-active {
+  border-color: rgba(255, 118, 146, 0.95);
+  box-shadow: 0 16px 34px rgba(225, 29, 72, 0.36), 0 0 0 1.5px rgba(255, 150, 172, 0.55) inset;
+}
+
+.zzz-orbit-card-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%, rgba(0, 0, 0, 0.32) 100%);
+}
+
+@media (min-width: 640px) {
+  .zzz-orbit-stage {
+    --orbit-card-w: 162px;
+    --orbit-card-h: 94px;
+    --orbit-radius: 156px;
+    height: 164px;
+    perspective: 1100px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .zzz-orbit-wrapper {
+    width: 470px;
+    flex-shrink: 0;
+  }
+  .zzz-orbit-stage {
+    --orbit-card-w: 186px;
+    --orbit-card-h: 108px;
+    --orbit-radius: 178px;
+    height: 196px;
+    perspective: 1200px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .zzz-orbit-wrapper {
+    width: 520px;
+  }
+  .zzz-orbit-stage {
+    --orbit-card-w: 204px;
+    --orbit-card-h: 118px;
+    --orbit-radius: 198px;
+    height: 214px;
+  }
+}
+
 .streamx-sidebar-logo-compact {
   display: none;
 }
@@ -215,7 +339,32 @@ html.is-tv .zzz-hero-content {
 
 html.is-tv .zzz-hero-content {
   padding: 1rem 1.75rem !important;
-  gap: 0.4rem !important;
+  gap: 1rem !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+html.is-tv .zzz-hero-meta {
+  order: 1 !important;
+}
+
+html.is-tv .zzz-orbit-wrapper {
+  order: 2 !important;
+  width: 340px !important;
+  max-width: 340px !important;
+  margin-left: auto !important;
+}
+
+html.is-tv .zzz-orbit-stage {
+  --orbit-card-w: 132px;
+  --orbit-card-h: 76px;
+  --orbit-radius: 126px;
+  height: 140px !important;
+}
+
+html.is-tv .zzz-orbit-controls {
+  display: none !important;
 }
 
 html.is-tv .zzz-hero-title {
@@ -318,6 +467,9 @@ html.is-tv .zzz-fade-up {
   }
   .zzz-hero-image {
     transition: none !important;
+  }
+  .zzz-orbit-ring {
+    animation: none !important;
   }
 }
 

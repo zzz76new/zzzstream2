@@ -5,6 +5,14 @@ import HeroSpotlight from '@/components/HeroSpotlight';
 import MovieGrid from './MovieGrid';
 
 const FEATURED_SLUG = 'tieng-yeu-nay-anh-dich-duoc-khong';
+const FEATURED_HERO_POSTER = '/featured/can-this-love/hero-main.jpg';
+const FEATURED_HERO_SCENES = [
+  '/featured/can-this-love/scene-1.jpg',
+  '/featured/can-this-love/scene-2.jpg',
+  '/featured/can-this-love/scene-3.jpg',
+  '/featured/can-this-love/scene-4.jpg',
+  '/featured/can-this-love/scene-5.jpg',
+];
 
 const sections = [
   { title: 'Phim mới cập nhật', type: 'phim-moi-cap-nhat' },
@@ -24,7 +32,13 @@ export default async function HomePage() {
   return (
     <main className="streamx-home-main mx-auto max-w-[1440px] space-y-8 p-4 sm:space-y-10 sm:p-6 lg:p-8">
       <h1 className="sr-only">Trang chủ ZzzStream</h1>
-      {featured && <HeroSpotlight movie={featured} />}
+      {featured && (
+        <HeroSpotlight
+          movie={featured}
+          posterOverride={featured.slug === FEATURED_SLUG ? FEATURED_HERO_POSTER : undefined}
+          orbitImages={featured.slug === FEATURED_SLUG ? FEATURED_HERO_SCENES : undefined}
+        />
+      )}
       <ContinueWatchingSection />
       {sections.map(({ title, type }, index) => {
         const result = results[index];
