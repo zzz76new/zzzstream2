@@ -49,15 +49,22 @@ export default function PlaybackSettings({ open, onToggle, rate, onRate, quality
           </label>
         ))}
         {onToggleAutoSkipSponsor && (
-          <label className="flex items-center justify-between gap-3 cursor-pointer">
+          <div className="flex items-center justify-between gap-3 pt-1">
             <span>Tự tua nhà tài trợ</span>
-            <input
-              type="checkbox"
-              checked={Boolean(autoSkipSponsor)}
-              onChange={(event) => onToggleAutoSkipSponsor(event.currentTarget.checked)}
-              className="h-4 w-4 accent-[var(--accent)]"
-            />
-          </label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(autoSkipSponsor)}
+              onClick={() => onToggleAutoSkipSponsor(!autoSkipSponsor)}
+              className={`min-h-9 min-w-[54px] rounded-full border px-2.5 text-xs font-semibold transition-colors ${
+                autoSkipSponsor
+                  ? 'border-[var(--accent-soft-border)] bg-[var(--accent-solid)] text-white'
+                  : 'border-white/25 bg-white/10 text-zinc-300'
+              }`}
+            >
+              {autoSkipSponsor ? 'Bật' : 'Tắt'}
+            </button>
+          </div>
         )}
         {sourceControls}
       </div>}

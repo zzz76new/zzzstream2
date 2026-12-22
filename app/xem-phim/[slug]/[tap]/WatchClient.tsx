@@ -5,8 +5,29 @@ import SafePlayer from '@/components/SafePlayer';
 import { formatWatchTime, parseWatchTime, rememberOpenedEpisode, resumeSeconds, saveWatchPosition, subscribeHistory, type WatchTarget } from '@/lib/watchHistory';
 import type { UnifiedEpisode } from '@/types/movie';
 import { beginPlayback, failPlayback } from '@/lib/playbackFallback';
+import { parseMediaPlaylistSponsorRanges, resolveFirstVariantHref } from '@/lib/hlsSponsorParser';
 import type { SkipRange } from './PlaybackControls';
 import TrackedPlayer from './TrackedPlayer';
+
+async function detectSponsorRangesInBrowser(m3u8Url: string, signal: AbortSignal): Promise<SkipRange[] | null> {
+  const res = await fetch(m3u8Url, { signal });
+  if (!res.ok) return null;
+  let text = await res.text();
+  if (!text.includes('#EXTM3U')) return null;
+  let activeUrl = res.url || m3u8Url;
+
+  if (text.includes('#EXT-X-STREAM-INF')) {
+    const variantUrl = resolveFirstVariantHref(text, activeUrl);
+    if (!variantUrl) return null;
+    const subRes = await fetch(variantUrl, { signal });
+    if (!subRes.ok) return null;
+    text = await subRes.text();
+    if (!text.includes('#EXTM3U')) return null;
+    activeUrl = subRes.url || variantUrl;
+  }
+
+  return parseMediaPlaylistSponsorRanges(text, activeUrl).skipRanges;
+}
 
 const controlStyle = 'min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-control)] px-4 text-sm font-medium hover:bg-[var(--bg-control-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
 
@@ -65,17 +86,26 @@ export default function WatchClient({ startAt, target, sources, nextHref, backHr
 
     let settled = false;
     const controller = new AbortController();
-    fetch(`/api/hls-filter?url=${encodeURIComponent(m3u8)}`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { skipRanges?: SkipRange[] } | null) => {
+    (async () => {
+      try {
+        // Parse directly in the user's browser first (CDNs like phim1280 allow CORS * for clients
+        // while blocking cloud datacenter IPs like Vercel); fall back to /api/hls-filter if blocked.
+        const directRanges = await detectSponsorRangesInBrowser(m3u8, controller.signal).catch(() => null);
+        if (controller.signal.aborted) return;
+        if (directRanges !== null) {
+          settled = true;
+          setSponsorMap((prev) => ({ ...prev, [m3u8]: directRanges }));
+          return;
+        }
+        const res = await fetch(`/api/hls-filter?url=${encodeURIComponent(m3u8)}`, { signal: controller.signal });
+        const data = res.ok ? ((await res.json()) as { skipRanges?: SkipRange[] }) : null;
         if (controller.signal.aborted) return;
         settled = true;
-        const ranges = Array.isArray(data?.skipRanges) ? data.skipRanges : [];
-        setSponsorMap((prev) => ({ ...prev, [m3u8]: ranges }));
-      })
-      .catch(() => {
+        setSponsorMap((prev) => ({ ...prev, [m3u8]: Array.isArray(data?.skipRanges) ? data.skipRanges : [] }));
+      } catch {
         if (!settled) requested.delete(m3u8);
-      });
+      }
+    })();
 
     return () => {
       if (!settled) requested.delete(m3u8);

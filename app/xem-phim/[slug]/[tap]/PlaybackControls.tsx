@@ -309,7 +309,10 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     reveal();
     const focused = event.target as HTMLElement;
-    if (event.key === 'Escape' && settingsOpen) {
+    const onPlayerFrame = focused === frameRef.current;
+    const isTv = typeof document !== 'undefined' && document.documentElement.classList.contains('is-tv');
+
+    if ((event.key === 'Escape' || event.key === 'BrowserBack' || (isTv && event.key === 'Backspace')) && settingsOpen) {
       event.preventDefault();
       setSettingsOpen(false);
       frameRef.current?.querySelector<HTMLButtonElement>('.streamx-settings > button')?.focus();
@@ -321,7 +324,6 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
     const video = videoRef.current;
     if (!video) return;
 
-    // Hardware media remote keys always work regardless of which child button is focused
     if (event.key === 'MediaPlayPause') {
       if (!event.repeat) void togglePlayback();
       event.preventDefault();
@@ -332,9 +334,6 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
       event.preventDefault();
       return;
     }
-
-    const onPlayerFrame = focused === frameRef.current;
-    const isTv = typeof document !== 'undefined' && document.documentElement.classList.contains('is-tv');
 
     // On Android TV, when focus is on a control button/link/seekbar inside the player,
     // let D-pad Arrow keys navigate between player buttons & episodes below instead of trapping focus!

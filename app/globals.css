@@ -285,8 +285,8 @@ html.is-tv .streamx-watch-server {
 }
 
 html.is-tv .streamx-player:not(:fullscreen) {
-  width: min(100%, calc((100dvh - 145px) * 16 / 9)) !important;
-  max-height: calc(100dvh - 145px) !important;
+  width: min(100%, calc((100dvh - 165px) * 16 / 9)) !important;
+  max-height: calc(100dvh - 165px) !important;
   margin-inline: auto !important;
 }
 
@@ -1018,7 +1018,9 @@ body {
   .streamx-playback-feedback[data-action="true"]::before { content: none; }
 }
 /* Android TV has hover: none — restore full desktop/TV inline playback bar instead of touch-only center controls */
-html.is-tv .streamx-playback-center {
+html.is-tv .streamx-playback-center,
+html.is-tv .streamx-volume-panel,
+html.is-tv .streamx-playback-pip {
   display: none !important;
 }
 
