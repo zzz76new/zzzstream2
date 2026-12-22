@@ -1,0 +1,16 @@
+{
+  "appId": "vn.zzzstream.app",
+  "appName": "ZzzStream",
+  "webDir": "web",
+  "server": {
+    "url": "https://zzzstream.vercel.app",
+    "cleartext": false,
+    "allowNavigation": [],
+    "errorPath": "index.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "initialFocus": true
+  }
+}

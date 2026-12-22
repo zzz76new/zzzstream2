@@ -63,7 +63,7 @@ function trackLabel(track: { label: string; language: string }, index: number) {
 
 export type SkipRange = { start: number; end: number; reason?: string };
 
-export default function PlaybackControls({ videoRef, frameRef, onManualSeek, title, episode, nextHref, backHref, resumeNotice, sourceControls, quality, hlsAudio, skipRanges = [], autoSkipSponsor = false, onToggleAutoSkipSponsor, children }: {
+export default function PlaybackControls({ videoRef, frameRef, onManualSeek, title, episode, nextHref, backHref, resumeNotice, sourceControls, quality, hlsAudio, skipRanges = [], visualSponsorLabel = null, autoSkipSponsor = false, onToggleAutoSkipSponsor, children }: {
   videoRef: RefObject<HTMLVideoElement | null>;
   frameRef: RefObject<HTMLDivElement | null>;
   onManualSeek: () => void;
@@ -76,6 +76,7 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
   quality: MediaOptions;
   hlsAudio: MediaOptions;
   skipRanges?: SkipRange[];
+  visualSponsorLabel?: string | null;
   autoSkipSponsor?: boolean;
   onToggleAutoSkipSponsor?: (enabled: boolean) => void;
   children: ReactNode;
@@ -390,20 +391,34 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
   const activeSkipRange = skipRanges.find(
     (range) => Number.isFinite(range.start) && Number.isFinite(range.end) && range.end > range.start && media.time >= range.start && media.time < range.end - 0.5
   );
+  const sponsorLabel = activeSkipRange?.reason ?? visualSponsorLabel ?? null;
   const lastAutoSkippedRef = useRef<string>('');
+  const lastVisualSkipAtRef = useRef(0);
 
   useEffect(() => {
-    if (!autoSkipSponsor || !activeSkipRange) return;
-    const key = `${activeSkipRange.start}-${activeSkipRange.end}`;
-    if (lastAutoSkippedRef.current === key) return;
+    if (!autoSkipSponsor) return;
     const video = videoRef.current;
     if (!video) return;
-    lastAutoSkippedRef.current = key;
-    try {
-      video.currentTime = activeSkipRange.end;
-      setNotice('Đã tự bỏ qua đoạn nhà tài trợ');
-    } catch { /* Source may not be ready to seek yet. */ }
-  }, [autoSkipSponsor, activeSkipRange, videoRef]);
+
+    if (activeSkipRange) {
+      const key = `${activeSkipRange.start}-${activeSkipRange.end}`;
+      if (lastAutoSkippedRef.current === key) return;
+      lastAutoSkippedRef.current = key;
+      try {
+        video.currentTime = activeSkipRange.end;
+        setNotice('Đã tự bỏ qua nhà tài trợ');
+      } catch { /* Source may not be ready to seek yet. */ }
+      return;
+    }
+
+    if (visualSponsorLabel && Date.now() - lastVisualSkipAtRef.current >= 900) {
+      lastVisualSkipAtRef.current = Date.now();
+      try {
+        video.currentTime = Math.min(video.duration || video.currentTime + 3, video.currentTime + 3);
+        setNotice('Đã tự bỏ qua nhà tài trợ');
+      } catch { /* Ignore seek errors when source is unavailable. */ }
+    }
+  }, [autoSkipSponsor, activeSkipRange, visualSponsorLabel, videoRef]);
 
   useEffect(() => {
     if (!notice) return;
@@ -411,7 +426,7 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const visible = active || media.paused || dragging || settingsOpen || Boolean(activeSkipRange);
+  const visible = active || media.paused || dragging || settingsOpen || Boolean(sponsorLabel);
   const time = Math.min(media.duration || media.time, Math.max(0, media.time));
   const playLabel = media.paused ? 'Phát' : 'Tạm dừng';
   const FeedbackIcon = feedback?.action ? feedbackIcons[feedback.action] : null;
@@ -442,20 +457,22 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
       )}
       {notice && <p role="status" className="streamx-playback-notice">{notice}</p>}
       {resumeNotice}
-      {activeSkipRange && !autoSkipSponsor && (
+      {sponsorLabel && !autoSkipSponsor && (
         <button
           type="button"
           onClick={() => {
             const video = videoRef.current;
             if (!video) return;
             try {
-              video.currentTime = activeSkipRange.end;
-              setNotice('Đã bỏ qua đoạn nhà tài trợ');
+              video.currentTime = activeSkipRange
+                ? activeSkipRange.end
+                : Math.min(video.duration || video.currentTime + 5, video.currentTime + 5);
+              setNotice('Đã bỏ qua nhà tài trợ');
             } catch { /* Ignore seek errors when source is unavailable. */ }
           }}
-          className="absolute right-4 bottom-24 z-30 inline-flex items-center gap-2 rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-solid)] px-4 py-2 text-sm font-semibold text-white shadow-lg transition-transform hover:bg-[var(--accent-solid-hover)] focus-visible:outline-2 focus-visible:outline-white active:scale-95"
+          className="absolute right-3 bottom-16 sm:right-4 sm:bottom-20 z-30 inline-flex items-center rounded-lg border border-white/15 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-zinc-300/90 backdrop-blur-sm transition-colors hover:bg-black/45 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-300 active:scale-95 sm:px-3 sm:py-1.5 sm:text-xs"
         >
-          {activeSkipRange.reason ? `Bỏ qua: ${activeSkipRange.reason}` : 'Bỏ qua đoạn tài trợ'}
+          Bỏ qua nhà tài trợ
         </button>
       )}
       {nextHref && (media.ended || (media.duration > 0 && media.time >= Math.max(1, media.duration - 30))) && <NextEpisode href={nextHref} ended={media.ended} />}

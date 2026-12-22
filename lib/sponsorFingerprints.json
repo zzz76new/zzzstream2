@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "description": "Dấu vân tay nhận diện nhà tài trợ dựa trên đường dẫn/pattern HLS và frame dHash 64-bit (KHÔNG dựa trên thời lượng).",
+  "patterns": [
+    {
+      "id": "i999-ai-ssai-v9",
+      "label": "i999.ai",
+      "pathKeywords": [
+        "d3b54219ece57fa7c8af6d2076384ce0",
+        "/v9/"
+      ],
+      "pathRegex": "^\\/v\\d+\\/[0-9a-f]{16,}\\/segment_\\d+\\.ts$",
+      "frameHashes": [
+        "0f0f232b070f0f0f",
+        "c3c6c6c6c63c1b1b",
+        "3763636329696929",
+        "2361810f0c2c6d6f",
+        "cacbdb5b59797464",
+        "5d8c8c874667a464",
+        "89c9d2c3c8888d69",
+        "373f363414d4d4d4",
+        "4fd2f2163b796961",
+        "303030216070f0f0",
+        "437363cbcb8d8eb8",
+        "65e7e7b4bd8c9f9e",
+        "6567d7d1bd8d9f9f",
+        "c6be3e1e2c0cbccc"
+      ]
+    }
+  ]
+}

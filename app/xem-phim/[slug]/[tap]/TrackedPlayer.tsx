@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { browserAccount } from '@/lib/browserAccount';
 import { flushSyncBeacon, syncNow } from '@/lib/deviceSync';
 import { loadHls, type HlsInstance } from '@/lib/hlsPlayer';
+import { createVisualSponsorDetector } from '@/lib/sponsorVisualMatcher';
 import PlaybackControls, { type SkipRange } from './PlaybackControls';
 import {
   formatWatchTime,
@@ -30,9 +31,9 @@ function subscribeAutoSkip(callback: () => void) {
 
 function readAutoSkip() {
   try {
-    return window.localStorage.getItem(AUTO_SKIP_KEY) === '1';
+    return window.localStorage.getItem(AUTO_SKIP_KEY) !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -54,7 +55,8 @@ export default function TrackedPlayer({ startAt, url, target, nextHref, backHref
   const [tracks, setTracks] = useState({ quality: [] as string[], audio: [] as string[], audioIndex: -1 });
   const [qualityIndex, setQualityIndex] = useState(-1);
   const [resumedFrom, setResumedFrom] = useState({ seconds: 0, remote: false });
-  const autoSkipSponsor = useSyncExternalStore(subscribeAutoSkip, readAutoSkip, () => false);
+  const [visualSponsorLabel, setVisualSponsorLabel] = useState<string | null>(null);
+  const autoSkipSponsor = useSyncExternalStore(subscribeAutoSkip, readAutoSkip, () => true);
 
   function handleToggleAutoSkip(enabled: boolean) {
     try {
@@ -305,11 +307,23 @@ export default function TrackedPlayer({ startAt, url, target, nextHref, backHref
     return () => window.clearTimeout(timer);
   }, [resumedFrom]);
 
+  useEffect(() => {
+    const detector = createVisualSponsorDetector();
+    if (!detector) return;
+    const timer = window.setInterval(() => {
+      const video = videoRef.current;
+      if (!video) return;
+      const match = detector.check(video);
+      setVisualSponsorLabel(match ? match.label : null);
+    }, 650);
+    return () => window.clearInterval(timer);
+  }, [url]);
+
   return (
     <div className="space-y-2">
       <PlaybackControls videoRef={videoRef} frameRef={frameRef} title={title} episode={episodeName} nextHref={nextHref}
         backHref={backHref} sourceControls={sourceControls}
-        skipRanges={skipRanges} autoSkipSponsor={autoSkipSponsor} onToggleAutoSkipSponsor={handleToggleAutoSkip}
+        skipRanges={skipRanges} visualSponsorLabel={visualSponsorLabel} autoSkipSponsor={autoSkipSponsor} onToggleAutoSkipSponsor={handleToggleAutoSkip}
         resumeNotice={resumedFrom.seconds > 0 && (
           <div className="streamx-resume-panel">
             <span role="status">Tiếp tục từ {formatWatchTime(resumedFrom.seconds)}{resumedFrom.remote && ' (đã xem trên thiết bị khác)'}</span>
@@ -335,6 +349,7 @@ export default function TrackedPlayer({ startAt, url, target, nextHref, backHref
         } }}>
         <video
           ref={videoRef}
+          crossOrigin="anonymous"
           playsInline
           preload="metadata"
           aria-label={title}

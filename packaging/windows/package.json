@@ -1,0 +1,27 @@
+{
+  "name": "zzzstream-desktop",
+  "productName": "ZzzStream",
+  "version": "0.1.0",
+  "description": "ZzzStream for Windows",
+  "author": "ZzzStream",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node prepare.mjs && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "vn.zzzstream.desktop",
+    "productName": "ZzzStream",
+    "asar": true,
+    "files": ["main.mjs", "offline.html"],
+    "directories": { "output": "dist", "buildResources": "assets" },
+    "win": { "icon": "assets/icon.png", "target": "nsis", "artifactName": "ZzzStream-${version}-windows-x64.${ext}" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false }
+  }
+}

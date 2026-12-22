@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import SafePlayer from '@/components/SafePlayer';
 import { formatWatchTime, parseWatchTime, rememberOpenedEpisode, resumeSeconds, saveWatchPosition, subscribeHistory, type WatchTarget } from '@/lib/watchHistory';
 import type { UnifiedEpisode } from '@/types/movie';
 import { beginPlayback, failPlayback } from '@/lib/playbackFallback';
+import type { SkipRange } from './PlaybackControls';
 import TrackedPlayer from './TrackedPlayer';
 
 const controlStyle = 'min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-control)] px-4 text-sm font-medium hover:bg-[var(--bg-control-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
@@ -51,8 +52,38 @@ function EmbeddedPlayback({ embed, target }: { embed: string; target: WatchTarge
 
 export default function WatchClient({ startAt, target, sources, nextHref, backHref }: { startAt?: number; target: WatchTarget; sources: UnifiedEpisode[]; nextHref?: string; backHref: string }) {
   const [attempt, setAttempt] = useState(() => beginPlayback(sources));
+  const [sponsorMap, setSponsorMap] = useState<Record<string, SkipRange[]>>({});
+  const requestedHlsRef = useRef<Set<string>>(new Set());
   const { selected, mode, revision } = attempt;
   const { embed, m3u8 } = sources[selected] ?? {};
+
+  useEffect(() => {
+    if (mode !== 'hls' || !m3u8) return;
+    const requested = requestedHlsRef.current;
+    if (requested.has(m3u8)) return;
+    requested.add(m3u8);
+
+    let settled = false;
+    const controller = new AbortController();
+    fetch(`/api/hls-filter?url=${encodeURIComponent(m3u8)}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { skipRanges?: SkipRange[] } | null) => {
+        if (controller.signal.aborted) return;
+        settled = true;
+        const ranges = Array.isArray(data?.skipRanges) ? data.skipRanges : [];
+        setSponsorMap((prev) => ({ ...prev, [m3u8]: ranges }));
+      })
+      .catch(() => {
+        if (!settled) requested.delete(m3u8);
+      });
+
+    return () => {
+      if (!settled) requested.delete(m3u8);
+      controller.abort();
+    };
+  }, [mode, m3u8]);
+
+  const skipRanges = m3u8 ? sponsorMap[m3u8] : undefined;
 
   const handleError = useCallback(() => {
     setAttempt(current => failPlayback(sources, current, revision));
@@ -94,7 +125,7 @@ export default function WatchClient({ startAt, target, sources, nextHref, backHr
         </div>
       ) : m3u8 && mode === 'hls' ? (
         <TrackedPlayer startAt={revision === 0 ? startAt : undefined} key={revision} url={m3u8} target={target} nextHref={nextHref} backHref={backHref}
-          sourceControls={sourceControls} onError={handleError} />
+          skipRanges={skipRanges} sourceControls={sourceControls} onError={handleError} />
       ) : embed && mode === 'embed' ? (
         <>
           <EmbeddedPlayback key={revision} embed={embed} target={target} />
