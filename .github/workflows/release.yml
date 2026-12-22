@@ -249,8 +249,8 @@ jobs:
 
             | Thiết bị | File tải về | Ghi chú |
             | --- | --- | --- |
-            | 📱 **Android Mobile (Điện thoại / Tablet)** | `ZzzStream-${{ github.ref_name }}-Mobile-DienThoai.apk` | `vn.zzzstream.mobile` · mở `?mode=mobile`, chuyển động mượt & hàng Xem tiếp cuộn ngang |
-            | 📺 **Android TV (Smart TV / TV Box)** | `ZzzStream-${{ github.ref_name }}-AndroidTV-Tivi.apk` | `vn.zzzstream.tv` · mở `?mode=tv`, giao diện TV riêng (Icon Rail 88px, Hero Banner, hàng ngang D-Pad mượt 60fps) |
+            | 📱 **Android Mobile (Điện thoại / Tablet)** | `ZzzStream-${{ github.ref_name }}-Mobile-DienThoai.apk` | `vn.zzzstream.mobile` · User-Agent riêng `ZzzStreamMobile`, chuyển động mượt & hàng Xem tiếp cuộn ngang |
+            | 📺 **Android TV (Smart TV / TV Box)** | `ZzzStream-${{ github.ref_name }}-AndroidTV-Tivi.apk` | `vn.zzzstream.tv` · User-Agent riêng `ZzzStreamTV`, giao diện TV 10-foot UI (Rail 96px có nhãn, Hero + Hàng 1 trọn khung 720p, D-Pad & trình phát không kẹt phím) |
 
             > Nếu cần bản **Windows (`.exe`)**, tải từ bản release `v0.1.0` hoặc chạy lại workflow bật tùy chọn `build_windows`.
             > Cả 2 bản APK kết nối trực tiếp với `https://zzzstream.vercel.app`, nên sau khi web Vercel cập nhật code mới, giao diện TV và Mobile sẽ tự nhận ngay!

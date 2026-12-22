@@ -178,52 +178,116 @@ html.is-tv .streamx-navbar-brand-desktop {
 }
 
 html.is-tv .streamx-home-main {
+  display: flex !important;
+  flex-direction: column !important;
   max-width: 100% !important;
-  padding: 0.85rem 2rem 2.5rem !important;
-  gap: 1.5rem !important;
+  padding: 0.65rem 2rem 2.5rem !important;
+  gap: 1rem !important;
+}
+
+html.is-tv .streamx-home-main > * {
+  margin-block: 0 !important;
+}
+
+html.is-tv .streamx-home-main section {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.35rem !important;
+}
+
+html.is-tv .streamx-home-main section > * {
+  margin-block: 0 !important;
 }
 
 html.is-tv .zzz-hero-spotlight {
-  border-radius: 20px !important;
+  border-radius: 18px !important;
 }
 
 html.is-tv .zzz-hero-frame,
 html.is-tv .zzz-hero-content {
-  min-height: clamp(220px, 36vh, 330px) !important;
-  max-height: clamp(220px, 36vh, 330px) !important;
+  min-height: clamp(185px, 29vh, 295px) !important;
+  max-height: clamp(185px, 29vh, 295px) !important;
 }
 
 html.is-tv .zzz-hero-content {
-  padding: 1.25rem 2rem !important;
-  gap: 0.5rem !important;
+  padding: 1rem 1.75rem !important;
+  gap: 0.4rem !important;
 }
 
 html.is-tv .zzz-hero-title {
-  font-size: clamp(1.65rem, 2.8vw, 2.75rem) !important;
+  font-size: clamp(1.5rem, 2.5vw, 2.5rem) !important;
 }
 
-html.is-tv .streamx-tv-grid,
-html.is-tv .streamx-continue-row {
+/* Horizontal carousels ONLY on Home page; Search page stays a clean multi-row grid */
+html.is-tv .streamx-home-main .streamx-tv-grid,
+html.is-tv .streamx-home-main .streamx-continue-row {
   display: flex !important;
   overflow-x: auto !important;
   scroll-snap-type: x proximity !important;
-  gap: 1.15rem !important;
+  gap: 1rem !important;
   margin-left: -1rem !important;
   margin-right: -1rem !important;
-  padding: 1.25rem 1rem 1.5rem !important;
+  padding: 0.9rem 1rem 1.15rem !important;
   scrollbar-width: none !important;
 }
 
-html.is-tv .streamx-tv-grid::-webkit-scrollbar,
-html.is-tv .streamx-continue-row::-webkit-scrollbar {
+html.is-tv .streamx-home-main .streamx-tv-grid::-webkit-scrollbar,
+html.is-tv .streamx-home-main .streamx-continue-row::-webkit-scrollbar {
   display: none !important;
 }
 
-html.is-tv .streamx-tv-grid > *,
-html.is-tv .streamx-continue-row > * {
-  flex: 0 0 clamp(148px, 14.5vw, 210px) !important;
+html.is-tv .streamx-home-main .streamx-tv-grid > *,
+html.is-tv .streamx-home-main .streamx-continue-row > * {
+  flex: 0 0 clamp(140px, 13vw, 190px) !important;
   width: auto !important;
   max-width: none !important;
+}
+
+/* Compact card caption on TV Home so Hero + Row 1 fit cleanly above the 720p fold */
+html.is-tv .streamx-home-main .movie-card-3d > div:last-child {
+  padding: 0.45rem 0.6rem !important;
+  gap: 0.15rem !important;
+}
+
+/* Search results grid on TV: 5 crisp columns instead of 1 giant horizontal strip */
+html.is-tv main:not(.streamx-home-main) .streamx-tv-grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+  padding-block: 0.5rem !important;
+}
+
+/* Skip heavy 3D splash intro on Android TV hardware */
+html.is-tv .streamx-intro {
+  display: none !important;
+}
+
+/* Fit Watch page + video player cleanly inside 720p/1080p TV screens without overflow */
+html.is-tv .streamx-watch-page {
+  max-width: 100% !important;
+  padding: 0.65rem 2rem 2rem !important;
+}
+
+html.is-tv .streamx-watch-header {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0.75rem 1.25rem !important;
+}
+
+html.is-tv .streamx-watch-header h1 {
+  font-size: 1.2rem !important;
+  margin: 0 !important;
+}
+
+html.is-tv .streamx-watch-server {
+  margin-inline-start: auto !important;
+}
+
+html.is-tv .streamx-player:not(:fullscreen) {
+  width: min(100%, calc((100dvh - 145px) * 16 / 9)) !important;
+  max-height: calc(100dvh - 145px) !important;
+  margin-inline: auto !important;
 }
 
 /* GPU-only TV focus motion: crisp crimson ring + transform scale, zero heavy blur shadows */
@@ -953,6 +1017,29 @@ body {
   .streamx-playback-feedback[data-action="true"] span { animation: none; }
   .streamx-playback-feedback[data-action="true"]::before { content: none; }
 }
+/* Android TV has hover: none — restore full desktop/TV inline playback bar instead of touch-only center controls */
+html.is-tv .streamx-playback-center {
+  display: none !important;
+}
+
+html.is-tv .streamx-playback-actions .streamx-playback-inline-play,
+html.is-tv .streamx-playback-actions .streamx-inline-skip {
+  display: inline-flex !important;
+}
+
+html.is-tv .streamx-playback-actions {
+  gap: 0.35rem !important;
+}
+
+html.is-tv .streamx-playback-time {
+  order: 0 !important;
+  margin-inline: 0.5rem !important;
+}
+
+html.is-tv .streamx-playback-right {
+  margin-inline-start: auto !important;
+}
+
 ::selection {
   background-color: var(--accent-solid);
   color: #ffffff;

@@ -316,10 +316,49 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
       return;
     }
     if (focused.closest('input, select, textarea, [contenteditable="true"]') && !focused.matches('.streamx-seek input')) return;
+
     const key = event.key.toLowerCase();
-    if (key === ' ' && focused.closest('button, a')) return;
     const video = videoRef.current;
     if (!video) return;
+
+    // Hardware media remote keys always work regardless of which child button is focused
+    if (event.key === 'MediaPlayPause') {
+      if (!event.repeat) void togglePlayback();
+      event.preventDefault();
+      return;
+    }
+    if (event.key === 'MediaFastForward' || event.key === 'MediaRewind') {
+      skip(event.key === 'MediaFastForward' ? 10 : -10);
+      event.preventDefault();
+      return;
+    }
+
+    const onPlayerFrame = focused === frameRef.current;
+    const isTv = typeof document !== 'undefined' && document.documentElement.classList.contains('is-tv');
+
+    // On Android TV, when focus is on a control button/link/seekbar inside the player,
+    // let D-pad Arrow keys navigate between player buttons & episodes below instead of trapping focus!
+    if (isTv && !onPlayerFrame && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+      return;
+    }
+
+    // On Android TV, pressing Down while focused on the video frame itself moves focus into the controls bar
+    if (isTv && onPlayerFrame && key === 'arrowdown') {
+      event.preventDefault();
+      const firstControl =
+        frameRef.current?.querySelector<HTMLElement>('.streamx-playback-inline-play, .streamx-playback-actions button:not([disabled])');
+      firstControl?.focus();
+      return;
+    }
+
+    // Pressing OK / Enter / Select on the video frame toggles play/pause on TV
+    if (onPlayerFrame && (key === 'enter' || key === 'select' || event.keyCode === 23)) {
+      if (!event.repeat) void togglePlayback();
+      event.preventDefault();
+      return;
+    }
+
+    if (key === ' ' && focused.closest('button, a')) return;
 
     if (key === ' ' || key === 'k') {
       if (!event.repeat) void togglePlayback();

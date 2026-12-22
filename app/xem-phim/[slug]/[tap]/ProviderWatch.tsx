@@ -40,7 +40,7 @@ export default function ProviderWatch({ movie, tap, server, children }: {
   const nextEpisode = selectedServer.items.slice(currentIndex + 1).find((item) => item.slug !== episode.slug);
   return (
     <main className="streamx-watch-page mx-auto space-y-6 py-4 sm:py-6 lg:py-8">
-      <div className="space-y-2">
+      <div className="streamx-watch-header space-y-2">
         <Link
           href={movieHref(route)}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
@@ -51,7 +51,7 @@ export default function ProviderWatch({ movie, tap, server, children }: {
         <h1 className="line-clamp-2 break-words text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
           {movie.name} · {episode.name || episode.slug}
         </h1>
-        <p className="text-sm text-[var(--text-muted)]">{selectedServer.serverName}</p>
+        <p className="streamx-watch-server text-sm text-[var(--text-muted)]">{selectedServer.serverName}</p>
       </div>
 
       <WatchClient

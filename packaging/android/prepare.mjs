@@ -15,14 +15,14 @@ const profiles = {
     appName: 'ZzzStream Mobile',
     manifest: 'AndroidManifest.mobile.xml',
     includeBanner: false,
-    serverUrl: 'https://zzzstream.vercel.app?mode=mobile',
+    appendUserAgent: 'ZzzStreamMobile',
   },
   tv: {
     appId: 'vn.zzzstream.tv',
     appName: 'ZzzStream TV',
     manifest: 'AndroidManifest.tv.xml',
     includeBanner: true,
-    serverUrl: 'https://zzzstream.vercel.app?mode=tv',
+    appendUserAgent: 'ZzzStreamTV Android TV Leanback',
   },
 };
 const profile = profiles[target];
@@ -72,13 +72,14 @@ if (appIdPattern.test(updatedGradle)) {
 }
 await writeFile(gradle, updatedGradle, 'utf8');
 
-// Also write the matching appId/appName/server.url into android/app/src/main/assets/capacitor.config.json.
+// Write matching appId, appName and reliable WebView appendUserAgent (keeping server.url clean without query params).
 const generatedConfig = new URL('assets/capacitor.config.json', native);
 if (await access(generatedConfig).then(() => true, () => false)) {
   const cfg = JSON.parse(await readFile(generatedConfig, 'utf8'));
   cfg.appId = profile.appId;
   cfg.appName = profile.appName;
-  cfg.server = { ...(cfg.server ?? {}), url: profile.serverUrl };
+  cfg.server = { ...(cfg.server ?? {}), url: 'https://zzzstream.vercel.app' };
+  cfg.android = { ...(cfg.android ?? {}), appendUserAgent: profile.appendUserAgent };
   await writeFile(generatedConfig, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
 }
 
