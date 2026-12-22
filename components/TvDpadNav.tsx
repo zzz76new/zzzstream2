@@ -77,17 +77,21 @@ export default function TvDpadNav() {
   // On Android TV, put initial focus on the main primary action or first card on navigation.
   useEffect(() => {
     if (!document.documentElement.classList.contains('is-tv')) return;
-    const timer = window.setTimeout(() => {
+    const tryFocus = () => {
       const active = document.activeElement;
-      if (active && active !== document.body && active !== document.documentElement) return;
+      if (active && active !== document.body && active !== document.documentElement) return true;
       const target =
         document.querySelector<HTMLElement>('main .streamx-player[tabindex="0"]') ??
+        document.querySelector<HTMLElement>('main .zzz-hero-spotlight a[href]') ??
         document.querySelector<HTMLElement>('main a[href], main input:not([type="hidden"]), main button:not([disabled])');
       if (target && isVisibleFocusable(target)) {
         target.focus({ preventScroll: true });
+        return document.activeElement === target;
       }
-    }, 120);
-    return () => window.clearTimeout(timer);
+      return false;
+    };
+    const t1 = window.setTimeout(() => { if (!tryFocus()) window.setTimeout(tryFocus, 350); }, 120);
+    return () => window.clearTimeout(t1);
   }, [pathname]);
 
   useEffect(() => {

@@ -79,6 +79,7 @@ export default function SmartSearch() {
       <form onSubmit={submitSearch} role="search" className="relative w-full">
         <button
           type="submit"
+          tabIndex={-1}
           aria-label="Tìm kiếm"
           className="absolute inset-y-0 left-0 flex size-11 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
         >
