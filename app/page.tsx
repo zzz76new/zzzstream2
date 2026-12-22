@@ -1,8 +1,10 @@
 import { connection } from 'next/server';
-import { getMovies } from '@/lib/api';
+import { getMovieDetail, getMovies } from '@/lib/api';
 import ContinueWatchingSection from '@/components/ContinueWatchingSection';
 import HeroSpotlight from '@/components/HeroSpotlight';
 import MovieGrid from './MovieGrid';
+
+const FEATURED_SLUG = 'tieng-yeu-nay-anh-dich-duoc-khong';
 
 const sections = [
   { title: 'Phim mới cập nhật', type: 'phim-moi-cap-nhat' },
@@ -12,8 +14,12 @@ const sections = [
 
 export default async function HomePage() {
   await connection();
-  const results = await Promise.allSettled(sections.map(({ type }) => getMovies(type)));
-  const featured = results[0].status === 'fulfilled' ? results[0].value[0] : undefined;
+  const [featuredResult, ...results] = await Promise.allSettled([
+    getMovieDetail(FEATURED_SLUG),
+    ...sections.map(({ type }) => getMovies(type)),
+  ]);
+  const pinnedMovie = featuredResult.status === 'fulfilled' ? featuredResult.value : null;
+  const featured = pinnedMovie ?? (results[0].status === 'fulfilled' ? results[0].value[0] : undefined);
 
   return (
     <main className="streamx-home-main mx-auto max-w-[1440px] space-y-8 p-4 sm:space-y-10 sm:p-6 lg:p-8">
