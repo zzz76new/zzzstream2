@@ -13,7 +13,7 @@ export default function HeroSpotlight({ movie }: { movie: UnifiedMovie }) {
       aria-label="Phim nổi bật"
       className="zzz-hero-spotlight zzz-fade-up relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#0e0e14]"
     >
-      <div className="relative min-h-[215px] w-full sm:min-h-[290px] lg:min-h-[340px]">
+      <div className="zzz-hero-frame relative min-h-[215px] w-full sm:min-h-[290px] lg:min-h-[340px]">
         {backdrop && (
           <Image
             src={backdrop}
@@ -37,7 +37,7 @@ export default function HeroSpotlight({ movie }: { movie: UnifiedMovie }) {
           className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0e0e14]/95 via-[#0e0e14]/55 to-transparent"
         />
 
-        <div className="relative z-10 flex h-full min-h-[215px] max-w-2xl flex-col justify-end gap-2.5 p-4 sm:min-h-[290px] sm:gap-3.5 sm:p-7 lg:min-h-[340px] lg:p-10">
+        <div className="zzz-hero-content relative z-10 flex h-full min-h-[215px] max-w-2xl flex-col justify-end gap-2.5 p-4 sm:min-h-[290px] sm:gap-3.5 sm:p-7 lg:min-h-[340px] lg:p-10">
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold sm:gap-2 sm:text-xs">
             <span className="rounded-md bg-[var(--accent-solid)] px-2 py-0.5 text-white uppercase tracking-wide">
               Nổi bật

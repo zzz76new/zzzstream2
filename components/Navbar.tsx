@@ -16,7 +16,7 @@ export default function Navbar() {
 
   return (
     <header className="streamx-navbar streamx-page-gutters sticky top-0 z-40 w-full max-w-full bg-[var(--bg-header)] backdrop-blur-xl border-b border-[var(--border-subtle)] py-2 transition-colors duration-200">
-      <div className="flex md:grid md:grid-cols-12 items-center justify-between w-full max-w-[1440px] mx-auto gap-2 sm:gap-4 min-w-0">
+      <div className="streamx-navbar-inner flex md:grid md:grid-cols-12 items-center justify-between w-full max-w-[1440px] mx-auto gap-2 sm:gap-4 min-w-0">
         {/* BÊN TRÁI: Thương hiệu ZzzStream */}
         <div className="streamx-navbar-brand-desktop md:col-span-3 flex items-center justify-start shrink-0">
           <Link href="/" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] lg:hidden">
