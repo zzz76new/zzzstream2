@@ -1,0 +1,11 @@
+<resources>
+    <style name="TvLaunch" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">#131319</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+    <string name="tv_exit">Nhấn Quay lại lần nữa để thoát</string>
+    <string name="tv_voice">Tìm phim bằng giọng nói</string>
+    <string name="tv_offline">Chưa kết nối được ZzzStream</string>
+    <string name="tv_retry">Thử lại</string>
+</resources>

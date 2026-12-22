@@ -1,0 +1,212 @@
+/* Loaded exclusively by TvActivity. Keep live theme variables and WebView color preferences. */
+html[data-zzz-tv] {
+  --tv-x: 5vw;
+  --tv-y: 5vh;
+  --rail: clamp(60px, 5.4vw, 180px);
+  --glow: 0 0 16px #e11d4860;
+  font-size: clamp(16px, 1.37vw, 58px);
+  scroll-padding-block: calc(var(--tv-y) + 4.5rem) var(--tv-y);
+}
+html[data-zzz-tv] body { overflow-x: hidden; }
+html[data-zzz-tv] * {
+  transition-property: opacity, transform !important;
+  transition-timing-function: ease-out !important;
+  transition-duration: 180ms !important;
+}
+html[data-zzz-tv] :is(a, button, input, select, textarea):focus,
+html[data-zzz-tv] .movie-card-3d:focus-visible {
+  transform: scale(1.06) !important;
+  outline: max(3px, .15rem) solid var(--focus-ring) !important;
+  outline-offset: .12rem !important;
+  box-shadow: 0 0 0 .1rem #fff, var(--glow) !important;
+  z-index: 6;
+}
+html[data-zzz-tv] :is(a,button,input,select,textarea) { scroll-margin: .8rem; }
+html[data-zzz-tv] .streamx-shell {
+  padding: var(--tv-y) var(--tv-x) var(--tv-y) calc(var(--tv-x) + var(--rail)) !important;
+  max-width: 100vw;
+}
+html[data-zzz-tv] .streamx-shell main { max-width: 100% !important; }
+html[data-zzz-tv] .streamx-navbar {
+  top: var(--tv-y);
+  padding: .42rem 1.8rem !important;
+  z-index: 32;
+}
+html[data-zzz-tv] .streamx-navbar::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--tv-y)) 0 100%;
+  background: var(--bg-canvas);
+}
+html[data-zzz-tv] .streamx-navbar :is(input,button) { font-size: 1rem; }
+html[data-zzz-tv] .tv-voice, html[data-zzz-tv] .tv-retry, html[data-zzz-tv] .tv-episodes {
+  background: var(--bg-control);
+  color: var(--text-primary);
+  border-radius: .65rem;
+  padding: .5rem .85rem;
+  font-size: .95rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+html[data-zzz-tv] .tv-retry { margin-inline-start: .75rem; }
+html[data-zzz-tv] .streamx-navbar form[role=search] { flex: 1; min-width: 0; }
+html[data-zzz-tv] .streamx-navbar .max-w-xl { display: flex; gap: 1.2rem; align-items: center; }
+html[data-zzz-tv] .streamx-search-suggestions {
+  max-height: 65vh;
+  overflow-x: hidden;
+  padding-inline: 1.3rem;
+}
+html[data-zzz-tv] .streamx-sidebar {
+  left: var(--tv-x) !important;
+  top: var(--tv-y) !important;
+  height: 90vh !important;
+  width: var(--rail) !important;
+  padding: .6rem .38rem !important;
+  gap: 1vh !important;
+  overflow: hidden auto;
+  z-index: 50;
+}
+html[data-zzz-tv] .streamx-sidebar-nav { gap: .7vh !important; }
+html[data-zzz-tv] .streamx-sidebar-link {
+  width: 100% !important;
+  min-height: 3rem !important;
+  flex-direction: row !important;
+  justify-content: flex-start !important;
+  padding-inline: .8rem !important;
+  gap: .95rem !important;
+}
+html[data-zzz-tv] .streamx-sidebar-icon { width: 1.4rem !important; height: 1.4rem !important; }
+html[data-zzz-tv] .streamx-sidebar-label { opacity: 0; font-size: 1rem !important; transform: translateX(-.4rem); }
+html[data-zzz-tv] .streamx-sidebar:focus-within { width: 13rem !important; padding-inline: .9rem !important; }
+html[data-zzz-tv] .streamx-sidebar:focus-within .streamx-sidebar-label { opacity: 1; transform: none; }
+html[data-zzz-tv] .streamx-sidebar:focus-within .streamx-sidebar-logo-full { display: inline-flex !important; }
+html[data-zzz-tv] .streamx-sidebar:focus-within .streamx-sidebar-logo-compact { display: none !important; }
+html[data-zzz-tv] .streamx-home-main { padding: .6rem 1.6rem 1rem !important; }
+html[data-zzz-tv] .streamx-home-main :is(.streamx-tv-grid,.streamx-continue-row) {
+  max-width: 100%;
+  margin-inline: 0 !important;
+  padding: 1.1rem .9rem !important;
+  gap: 1.2rem !important;
+  scroll-snap-type: none !important;
+}
+html[data-zzz-tv] .streamx-home-main :is(.streamx-tv-grid,.streamx-continue-row) > * {
+  flex-basis: calc((100% - 4.8rem) / 5) !important;
+}
+html[data-zzz-tv] .movie-card-3d h3 { font-size: 1rem; }
+html[data-zzz-tv] .movie-card-3d p { font-size: .85rem; }
+html[data-zzz-tv] .zzz-hero-content,
+html[data-zzz-tv] .zzz-hero-frame { max-height: none !important; min-height: 29vh !important; }
+html[data-zzz-tv] .zzz-hero-content { max-width: 72%; }
+html[data-zzz-tv] .streamx-home-main .movie-card-3d img { transition: opacity 220ms ease-out !important; }
+html[data-zzz-tv] :is(.streamx-settings-panel,.streamx-resume-panel,.streamx-next-panel,.streamx-search-suggestions) {
+  animation: tv-popup 180ms ease-out;
+}
+@keyframes tv-popup {
+  from { opacity: 0; transform: translateY(.5rem); }
+  to { opacity: 1; transform: none; }
+}
+html[data-zzz-tv][data-opening] .streamx-shell { opacity: .15; }
+html[data-zzz-tv][data-opening]::after {
+  content: "Đang tải video";
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+  z-index: 100;
+}
+html[data-zzz-tv][data-cinema] { overflow: hidden !important; }
+html[data-zzz-tv][data-cinema] :is(.streamx-sidebar,.streamx-navbar,.streamx-watch-header) { display: none !important; }
+html[data-zzz-tv][data-cinema] :is(.streamx-shell,.streamx-watch-page,.streamx-watch-media) {
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+}
+html[data-zzz-tv][data-cinema] :is(.streamx-player,.streamx-embedded-frame) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 90 !important;
+  height: 100vh !important;
+  width: 100vw !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  aspect-ratio: auto !important;
+  --player-inset-left: var(--tv-x);
+  --player-inset-right: var(--tv-x);
+  --player-inset-bottom: var(--tv-y);
+}
+html[data-zzz-tv] .streamx-player:focus { outline: 0 !important; }
+html[data-zzz-tv] .streamx-playback-heading { padding-top: var(--tv-y); }
+html[data-zzz-tv] .streamx-playback-heading span { font-size: 1.1rem; }
+html[data-zzz-tv] :is(.streamx-resume-panel,.streamx-next-panel) { top: calc(var(--tv-y) + 3.5rem); font-size: 1rem; gap: .8rem; padding: .5rem 1rem; }
+html[data-zzz-tv] .streamx-player [data-dismissed] { display: none !important; }
+html[data-zzz-tv] .streamx-resume-panel button { padding: .3rem .85rem; border-radius: .45rem; }
+html[data-zzz-tv] .streamx-resume-panel .tv-resume { background: var(--accent-solid); color: white; }
+html[data-zzz-tv] .streamx-playback-actions { gap: .6rem !important; flex-wrap: wrap; }
+html[data-zzz-tv] .streamx-playback-actions svg { width: 1.35rem; height: 1.35rem; }
+html[data-zzz-tv] .streamx-playback-actions button { min-width: 2.6rem; min-height: 2.6rem; }
+html[data-zzz-tv] .streamx-playback-time { font-size: 1rem; }
+html[data-zzz-tv] .streamx-settings-panel { width: min(23rem, 75vw); max-height: 61vh; padding: 1.2rem; gap: .9rem; font-size: 1rem; }
+html[data-zzz-tv] .streamx-player .streamx-seek:focus-within .streamx-seek-rail {
+  outline: .16rem solid white;
+  outline-offset: .18rem;
+  box-shadow: var(--glow);
+}
+html[data-zzz-tv] .streamx-player[data-tv-controls="on"] :is(.streamx-playback-heading,.streamx-playback-controls,.streamx-playback-heading a) {
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+html[data-zzz-tv] .streamx-player[data-tv-controls="off"] :is(.streamx-playback-heading,.streamx-playback-controls) {
+  opacity: 0 !important;
+  transform: translateY(.4rem) !important;
+  pointer-events: none !important;
+}
+html[data-zzz-tv][data-cinema] .streamx-episodes,
+html[data-zzz-tv][data-cinema] .streamx-watch-support { display: none; }
+html[data-zzz-tv][data-episodes] .streamx-episodes {
+  display: block;
+  position: fixed;
+  inset: auto var(--tv-x) var(--tv-y);
+  max-height: 65vh;
+  overflow: auto;
+  padding: 1.5rem;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+  border-radius: 1rem;
+  z-index: 100;
+  animation: tv-popup 180ms ease-out;
+}
+html[data-zzz-tv][data-episodes] .streamx-episode-filters { top: 0; }
+html[data-zzz-tv] .streamx-episode-grid { gap: .8rem; padding: .5rem; grid-template-columns: repeat(auto-fill,minmax(5rem,1fr)); }
+html[data-zzz-tv][data-embedded][data-episodes] .streamx-watch-media {
+  position: fixed;
+  inset: var(--tv-y) var(--tv-x) 57vh;
+  z-index: 100;
+  padding: 1.2rem !important;
+  border-radius: 1rem;
+  overflow-y: auto;
+  background: var(--bg-canvas);
+}
+html[data-zzz-tv][data-embedded][data-episodes] .streamx-embedded-frame { visibility: hidden; }
+html[data-zzz-tv][data-embedded][data-episodes] .streamx-watch-support { display: flex; }
+html[data-zzz-tv][data-embedded][data-episodes] .streamx-episodes { max-height: 49vh; }
+html[data-zzz-tv] .streamx-player > button.absolute { right: var(--tv-x); bottom: calc(var(--tv-y) + 6rem); }
+html[data-zzz-tv] .streamx-player .streamx-settings-panel { inset-inline-end: 0; }
+html[data-zzz-tv] .streamx-player .streamx-playback-right { gap: .6rem; }
+html[data-zzz-tv] .streamx-player .streamx-playback-controls { padding-bottom: var(--player-inset-bottom); }
+html[data-zzz-tv] .streamx-player .streamx-settings-panel :is(button,select) { font-size: 1rem; }
+html[data-zzz-tv] .streamx-player .streamx-settings-panel label { gap: 1.2rem; }
+html[data-zzz-tv] .streamx-player .streamx-settings-panel .streamx-source-chips { overflow: visible; }
+html[data-zzz-tv] .streamx-player :is(.streamx-next-panel,.streamx-resume-panel) :focus { outline-color: white !important; }
+html[data-zzz-tv] .streamx-home-main .movie-card-3d span { font-size: .78rem; }
+html[data-zzz-tv] .streamx-shell .streamx-tv-grid .movie-card-3d { scroll-margin-block: 1.1rem; }
+html[data-zzz-tv][data-lite] * { backdrop-filter: none !important; filter: none !important; box-shadow: none !important; text-shadow: none !important; }
+html[data-zzz-tv][data-lite] :is(a,button,input,select):focus { outline-color: #ffb3b6 !important; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-zzz-tv] * { animation: none !important; transition: none !important; }
+}

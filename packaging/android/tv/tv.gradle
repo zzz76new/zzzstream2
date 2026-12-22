@@ -1,0 +1,9 @@
+android.sourceSets.main {
+    java.srcDir '../../tv/java'
+    res.srcDir '../../tv/res'
+    assets.srcDir '../../tv/assets'
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+}

@@ -1,4 +1,4 @@
-import { access, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, appendFile, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { releaseVersion } from '../release-version.mjs';
@@ -46,6 +46,8 @@ await copyFile(new URL('../../app/icon.png', root), new URL('res/drawable-nodpi/
 if (profile.includeBanner) {
   await mkdir(new URL('res/drawable-xhdpi/', native), { recursive: true });
   await copyFile(new URL('tv-banner.png', root), new URL('res/drawable-xhdpi/zzzstream_tv_banner.png', native));
+  // Capacitor regenerates this file on every sync, including when switching back to mobile.
+  await appendFile(new URL('android/app/capacitor.build.gradle', root), "\napply from: '../../tv/tv.gradle'\n");
 }
 
 // Keep distinct package IDs and display names so Mobile and TV APKs never collide.
