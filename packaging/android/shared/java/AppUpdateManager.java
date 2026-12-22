@@ -350,21 +350,21 @@ final class AppUpdateManager {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(20), dp(18), dp(20), dp(18));
         GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(0xff1b1b21);
+        cardBg.setColor(isTv ? 0xff0a0a0a : 0xff1b1b21);
         cardBg.setCornerRadius(dp(16));
-        cardBg.setStroke(dp(1), 0x73e11d48);
+        cardBg.setStroke(dp(isTv ? 2 : 1), isTv ? 0xffe50914 : 0x73e11d48);
         card.setBackground(cardBg);
 
         TextView title = new TextView(activity);
         title.setText("Có bản cập nhật mới (" + (isTv ? "Android TV" : "Android Mobile") + ")");
-        title.setTextColor(0xffe4e1ea);
+        title.setTextColor(isTv ? Color.WHITE : 0xffe4e1ea);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, isTv ? 20 : 17);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(title);
 
         TextView versionText = new TextView(activity);
         versionText.setText("Phiên bản v" + info.versionName + " (mã " + info.versionCode + ")");
-        versionText.setTextColor(0xffffb3b6);
+        versionText.setTextColor(isTv ? 0xffe50914 : 0xffffb3b6);
         versionText.setTextSize(TypedValue.COMPLEX_UNIT_SP, isTv ? 15 : 14);
         LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -376,13 +376,14 @@ final class AppUpdateManager {
         notesBox.setOrientation(LinearLayout.VERTICAL);
         notesBox.setPadding(dp(12), dp(10), dp(12), dp(10));
         GradientDrawable notesBg = new GradientDrawable();
-        notesBg.setColor(0x4d000000);
+        notesBg.setColor(isTv ? Color.BLACK : 0x4d000000);
         notesBg.setCornerRadius(dp(12));
+        if (isTv) notesBg.setStroke(dp(1), 0xff262626);
         notesBox.setBackground(notesBg);
         for (String item : info.changelog) {
             TextView line = new TextView(activity);
             line.setText("• " + item);
-            line.setTextColor(0xffd4d1dc);
+            line.setTextColor(isTv ? 0xffd4d4d4 : 0xffd4d1dc);
             line.setTextSize(TypedValue.COMPLEX_UNIT_SP, isTv ? 14 : 13);
             line.setLineSpacing(dp(2), 1f);
             LinearLayout.LayoutParams lineLp = new LinearLayout.LayoutParams(
@@ -397,7 +398,7 @@ final class AppUpdateManager {
         card.addView(scroll, scrollLp);
 
         statusView = new TextView(activity);
-        statusView.setTextColor(0xffe4e1ea);
+        statusView.setTextColor(isTv ? Color.WHITE : 0xffe4e1ea);
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         statusView.setVisibility(View.GONE);
         LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
@@ -409,7 +410,7 @@ final class AppUpdateManager {
         progressBar.setMax(100);
         progressBar.setProgress(0);
         progressBar.setProgressTintList(ColorStateList.valueOf(0xffe50914));
-        progressBar.setProgressBackgroundTintList(ColorStateList.valueOf(0xff3f3f46));
+        progressBar.setProgressBackgroundTintList(ColorStateList.valueOf(isTv ? 0xff262626 : 0xff3f3f46));
         progressBar.setVisibility(View.GONE);
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(10));
@@ -417,7 +418,7 @@ final class AppUpdateManager {
         card.addView(progressBar, barLp);
 
         sizeView = new TextView(activity);
-        sizeView.setTextColor(0xffacaab2);
+        sizeView.setTextColor(isTv ? 0xffa3a3a3 : 0xffacaab2);
         sizeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         sizeView.setVisibility(View.GONE);
         LinearLayout.LayoutParams sizeLp = new LinearLayout.LayoutParams(
@@ -426,7 +427,7 @@ final class AppUpdateManager {
         card.addView(sizeView, sizeLp);
 
         errorView = new TextView(activity);
-        errorView.setTextColor(0xffffb3b6);
+        errorView.setTextColor(isTv ? 0xffe50914 : 0xffffb3b6);
         errorView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         errorView.setVisibility(View.GONE);
         LinearLayout.LayoutParams errLp = new LinearLayout.LayoutParams(
@@ -473,7 +474,7 @@ final class AppUpdateManager {
             int width = Math.min(dp(isTv ? 500 : 420), Math.round(screenW * (isTv ? 0.72f : 0.90f)));
             window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
             WindowManager.LayoutParams wlp = window.getAttributes();
-            wlp.dimAmount = 0.72f;
+            wlp.dimAmount = isTv ? 0.85f : 0.72f;
             window.setAttributes(wlp);
         }
         dialog.show();
@@ -484,21 +485,21 @@ final class AppUpdateManager {
         Button button = new Button(activity);
         button.setAllCaps(false);
         button.setText(text);
-        button.setTextColor(primary ? Color.WHITE : 0xffe4e1ea);
+        button.setTextColor(primary || isTv ? Color.WHITE : 0xffe4e1ea);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, isTv ? 15 : 14);
         button.setTypeface(primary ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         button.setPadding(dp(14), 0, dp(14), 0);
         button.setFocusable(true);
 
         GradientDrawable normal = new GradientDrawable();
-        normal.setColor(primary ? 0xffe11d48 : 0x1affffff);
+        normal.setColor(primary ? (isTv ? 0xffe50914 : 0xffe11d48) : (isTv ? 0xff141414 : 0x1affffff));
         normal.setCornerRadius(dp(12));
-        if (!primary) normal.setStroke(dp(1), 0x33ffffff);
+        if (!primary) normal.setStroke(dp(1), isTv ? 0xff333333 : 0x33ffffff);
 
         GradientDrawable focused = new GradientDrawable();
-        focused.setColor(primary ? 0xffbe123c : 0x33ffffff);
+        focused.setColor(primary ? (isTv ? 0xffb80710 : 0xffbe123c) : (isTv ? 0xff1f1f1f : 0x33ffffff));
         focused.setCornerRadius(dp(12));
-        focused.setStroke(dp(3), Color.WHITE);
+        focused.setStroke(dp(3), !primary && isTv ? 0xffe50914 : Color.WHITE);
 
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused}, focused);

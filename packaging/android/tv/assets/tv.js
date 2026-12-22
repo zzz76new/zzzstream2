@@ -21,6 +21,7 @@ function installTv(css, lite, speech) {
   let lastSeek = 0;
   let held = 0;
   let exitPending = false;
+  let bypassEscape = false;
   let historyStack = [];
   try { historyStack = JSON.parse(sessionStorage.getItem(stackKey) || '[]'); } catch { /* Storage disabled */ }
 
@@ -68,6 +69,15 @@ function installTv(css, lite, speech) {
     }
   }
 
+  function focusFrontCard(previousCard, tries = 8) {
+    const front = one('.zzz-c3d-card[data-front="true"]');
+    if (front && (front !== previousCard || tries <= 0)) {
+      focus(front, false);
+      return;
+    }
+    if (tries > 0) requestAnimationFrame(() => focusFrontCard(previousCard, tries - 1));
+  }
+
   // "Xem tiếp" can appear above an existing row after the first playback.
   function rowKey(row, index) {
     return row.closest('section')?.getAttribute('aria-labelledby') || String(index);
@@ -87,7 +97,7 @@ function installTv(css, lite, speech) {
     const matches = all(targets).filter(item => !state.href || item.getAttribute('href') === state.href);
     const target = matches[state.index] || matches[0];
     if (!target || !visible(target)) return false;
-    all(rows).forEach((row, i) => { row.scrollLeft = state.offsets[rowKey(row, i)] || 0; });
+    all(rows).forEach((row, i) => { row.scrollLeft = state.offsets?.[rowKey(row, i)] || 0; });
     const row = target.closest(rows);
     const top = row && Number.isFinite(state.rowTop)
       ? scrollY + row.getBoundingClientRect().top - state.rowTop
@@ -143,7 +153,7 @@ function installTv(css, lite, speech) {
     player.dataset.tvControls = 'on';
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
-      if (!one(panels) && !root.hasAttribute('data-episodes')) hideControls();
+      if (!one(panels) && !root.hasAttribute('data-episodes') && !video?.paused) hideControls();
     }, 4000);
   }
 
@@ -162,8 +172,9 @@ function installTv(css, lite, speech) {
   }
 
   function closePopup() {
-    if (one('[data-zzz-update-modal] [data-update-dismiss]')) {
-      one('[data-zzz-update-modal] [data-update-dismiss]').click();
+    const updateDismiss = one('[data-zzz-update-modal] [data-update-dismiss]');
+    if (updateDismiss) {
+      updateDismiss.click();
       return true;
     }
     if (root.hasAttribute('data-episodes')) {
@@ -171,7 +182,7 @@ function installTv(css, lite, speech) {
       focus(one('.tv-episodes') || player || one('.streamx-embedded-frame iframe'), false);
     } else if (one('.streamx-settings-panel')) {
       const trigger = one('.streamx-settings > button');
-      trigger.click();
+      trigger?.click();
       focus(trigger, false);
     } else if (one('.streamx-resume-panel:not([data-dismissed])')) {
       dismiss(resume);
@@ -179,7 +190,16 @@ function installTv(css, lite, speech) {
       one('button', nextPanel)?.click();
       dismiss(nextPanel);
     } else if (one('.streamx-search-suggestions')) {
-      search()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      const input = search();
+      // Bypass capture-phase onKey so Escape reaches SmartSearch instead of recursing into back().
+      bypassEscape = true;
+      try {
+        input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      } finally {
+        bypassEscape = false;
+      }
+      if (input) focus(input, false);
+      return true;
     } else return false;
     showControls();
     return true;
@@ -207,10 +227,12 @@ function installTv(css, lite, speech) {
     lastSeek = now;
     const step = held >= 8 ? 60 : held >= 3 ? 30 : 10;
     held++;
-    // Use the existing player's key handler so manual seeks cancel pending resume.
+    dismiss(resume);
+    // Use the existing player's key handler so manual seeks cancel pending resume and show feedback.
     const key = direction > 0 ? 'MediaFastForward' : 'MediaRewind';
-    if (step === 10) player.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-    else {
+    if (step === 10 && player) {
+      player.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    } else {
       video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + direction * step));
     }
     showControls();
@@ -269,10 +291,10 @@ function installTv(css, lite, speech) {
     if (!video) return;
     if (action === 'forward' || action === 'rewind') return seek(action === 'forward' ? 1 : -1, repeat);
     dismiss(resume);
+    showControls();
     if (action === 'play') play();
     else if (action === 'pause') video.pause();
     else if (action === 'toggle') one('.streamx-playback-inline-play')?.click();
-    showControls();
   }
 
   function bindPlayer(frame) {
@@ -317,17 +339,19 @@ function installTv(css, lite, speech) {
       resume = panel;
       if (panel) {
         const restart = one('button', panel);
-        const proceed = button('Tiếp tục', 'tv-resume', () => {
-          dismiss(panel);
-          play();
-          hideControls();
-        });
-        restart.before(proceed);
-        restart.addEventListener('click', () => { dismiss(panel); play(); hideControls(); }, { once: true });
-        if (!menu) focus(proceed, false);
+        if (restart && !one('.tv-resume', panel)) {
+          const proceed = button('Tiếp tục', 'tv-resume', () => {
+            dismiss(panel);
+            play();
+            hideControls();
+          });
+          restart.before(proceed);
+          restart.addEventListener('click', () => { dismiss(panel); play(); hideControls(); }, { once: true });
+          if (!menu) focus(proceed, false);
+        }
         resumeTimer = setTimeout(() => {
           dismiss(panel);
-          if (!settings && !root.hasAttribute('data-episodes')) hideControls();
+          if (!settings && !root.hasAttribute('data-episodes') && !video?.paused) hideControls();
         }, 6000);
       }
     }
@@ -392,7 +416,7 @@ function installTv(css, lite, speech) {
       if (horizontal && toolbar) {
         const buttons = all('button:enabled', toolbar).filter(visible);
         const next = buttons.indexOf(active) + (key === 'ArrowRight' ? 1 : -1);
-        focus(buttons[next], false);
+        if (buttons[next]) focus(buttons[next], false);
         return;
       }
       if (key === 'ArrowUp' && toolbar && one('.streamx-seek input:enabled')) {
@@ -411,7 +435,7 @@ function installTv(css, lite, speech) {
           ? '.zzz-c3d-arrow[aria-label="Cảnh trước"]'
           : '.zzz-c3d-arrow[aria-label="Cảnh tiếp theo"]';
         one(selector)?.click();
-        requestAnimationFrame(() => focus(one('.zzz-c3d-card[data-front="true"]'), false));
+        focusFrontCard(active);
         return;
       }
       if (key === 'ArrowUp') {
@@ -420,7 +444,10 @@ function installTv(css, lite, speech) {
       }
     }
     const area = scope || (horizontal && row) || (root.hasAttribute('data-cinema') && player) || document;
-    const options = all(targets, area).filter(visible);
+    // Skip redundant tiny carousel arrow/dot buttons during D-pad navigation; arrows rotate directly on the 3D card.
+    const options = all(targets, area)
+      .filter(visible)
+      .filter(option => option === active || !option.closest('.zzz-c3d-controls'));
     const inRail = active.closest(rail);
     const content = options.filter(option => !option.closest(rail));
     if (inRail && key === 'ArrowRight') {
@@ -448,7 +475,8 @@ function installTv(css, lite, speech) {
     clearTimeout(restoreTimer);
     const { key, repeat } = event;
     const text = active.matches('input:not([type=range]):not([type=checkbox]),textarea');
-    if (key === 'Escape' || key === 'BrowserBack') {
+    if (key === 'Escape' && bypassEscape) return;
+    if (key === 'Escape' || key === 'BrowserBack' || (key === 'Backspace' && !text)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       if (!repeat) back();
@@ -562,8 +590,8 @@ function installTv(css, lite, speech) {
         shortcut = null;
         root.removeAttribute('data-opening');
       }
-      if (!frame && !embedded) {
-        if (!reduced.matches) page.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+      if (!frame && !embedded && !one('[data-zzz-update-modal]')) {
+        if (!reduced.matches) page.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
         const initial = location.pathname === '/tim-kiem' && !location.search ? search()
           : one('.zzz-hero-spotlight a', page) || all(targets, page).find(visible) || search();
         if (initial) focus(initial, false);
@@ -605,7 +633,7 @@ function installTv(css, lite, speech) {
 
   function ensureTheme() {
     root = document.documentElement;
-    root.classList.add('is-tv');
+    root.classList.add('is-tv', 'dark');
     root.setAttribute('data-zzz-tv', '');
     root.toggleAttribute('data-lite', lite || navigator.hardwareConcurrency <= 2);
     if (style && !style.isConnected) document.head.append(style);

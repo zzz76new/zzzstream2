@@ -14,7 +14,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 final class TvLaunchView extends FrameLayout {
-    static final int CANVAS = 0xff131319;
+    static final int CANVAS = 0xff000000;
     private final Runnable dismiss = this::skip;
     private boolean closing;
 
@@ -29,7 +29,7 @@ final class TvLaunchView extends FrameLayout {
 
             @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
                 float r = w / 2f;
-                paint.setColor(0xffe11d48);
+                paint.setColor(0xffe50914);
                 shape.reset();
                 shape.addCircle(r, r, r, Path.Direction.CW);
                 Path cutout = new Path();
@@ -89,7 +89,7 @@ final class TvLaunchView extends FrameLayout {
             @Override protected void onDraw(Canvas canvas) {
                 canvas.drawColor(CANVAS);
                 float w = getWidth(), h = getHeight();
-                paint.setColor(0xff272730);
+                paint.setColor(0xff1a1a1a);
                 canvas.drawRoundRect(w * .12f, h * .08f, w * .55f, h * .15f, 20, 20, paint);
                 canvas.drawRoundRect(w * .12f, h * .2f, w * .94f, h * .51f, 20, 20, paint);
                 for (int i = 0; i < 5; i++) {

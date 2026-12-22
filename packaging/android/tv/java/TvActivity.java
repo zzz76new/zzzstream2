@@ -161,7 +161,7 @@ public final class TvActivity extends MainActivity {
             @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) {
                 super.doUpdateVisitedHistory(view, url, reload);
                 lastHomeBack = -1;
-                if (!hasMessages) view.setKeepScreenOn(url.startsWith(SITE + "/xem-phim/"));
+                if (!hasMessages) view.setKeepScreenOn(url != null && url.startsWith(SITE + "/xem-phim/"));
             }
         });
     }
@@ -198,15 +198,33 @@ public final class TvActivity extends MainActivity {
         message.setTextColor(Color.WHITE);
         panel.addView(message);
         Button retry = new Button(this);
+        retry.setAllCaps(false);
         retry.setText(R.string.tv_retry);
         retry.setTextSize(18);
+        retry.setTextColor(Color.WHITE);
+        var normal = new android.graphics.drawable.GradientDrawable();
+        normal.setColor(0xffe50914);
+        normal.setCornerRadius(14);
+        var focused = new android.graphics.drawable.GradientDrawable();
+        focused.setColor(0xffb80710);
+        focused.setCornerRadius(14);
+        focused.setStroke(5, Color.WHITE);
+        var states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_focused}, focused);
+        states.addState(new int[]{android.R.attr.state_pressed}, focused);
+        states.addState(new int[]{}, normal);
+        retry.setBackground(states);
+        retry.setPadding(40, 18, 40, 18);
+        var retryLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        retryLp.topMargin = 28;
         retry.setOnClickListener(v -> {
             remove(panel);
             errorPanel = null;
             web.requestFocus();
-            web.loadUrl(url.toString().startsWith(SITE + "/") ? url.toString() : SITE + "/");
+            web.loadUrl(url != null && url.toString().startsWith(SITE + "/") ? url.toString() : SITE + "/");
         });
-        panel.addView(retry);
+        panel.addView(retry, retryLp);
         errorPanel = panel;
         overlay(panel);
         retry.requestFocus();
@@ -306,6 +324,7 @@ public final class TvActivity extends MainActivity {
     }
 
     @Override public void onPause() {
+        if (web != null) web.setKeepScreenOn(false);
         send("pause", "0");
         super.onPause();
     }
