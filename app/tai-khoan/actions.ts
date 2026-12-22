@@ -30,11 +30,10 @@ async function allowLogin() {
     try {
       return !!await neonWatchSync(url, 'streamx-login-limit', 'read', [], 8);
     } catch {
-      // Fallback to in-memory limiter if Neon is cold-starting/unreachable so valid users aren't locked out
-      return allowLoginInMemory();
+      return false;
     }
   }
-  return allowLoginInMemory();
+  return process.env.NODE_ENV !== 'production' && allowLoginInMemory();
 }
 
 export async function login(form: FormData) {
@@ -56,5 +55,5 @@ export async function logout() {
   const jar = await cookies();
   jar.delete(sessionCookie);
   jar.delete(accountCookie);
-  redirect('/?logged_out=1');
+  redirect('/');
 }

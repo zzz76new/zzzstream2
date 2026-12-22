@@ -16,11 +16,11 @@ INSERT INTO streamx_watch_sync AS history (sync_key, entries, clear_at, bucket, 
 VALUES (
   $1, CASE WHEN $2 = 'write' THEN $3::jsonb ELSE '{}'::jsonb END,
   CASE WHEN $2 = 'clear' THEN $4::bigint ELSE 0 END,
-  $4::bigint / 60000, 1
+  floor(extract(epoch from statement_timestamp()) / 60)::bigint, 1
 )
 ON CONFLICT (sync_key) DO UPDATE SET
-  bucket = EXCLUDED.bucket,
-  requests = CASE WHEN history.bucket = EXCLUDED.bucket THEN history.requests + 1 ELSE 1 END,
+  bucket = GREATEST(history.bucket, EXCLUDED.bucket),
+  requests = CASE WHEN history.bucket >= EXCLUDED.bucket THEN history.requests + 1 ELSE 1 END,
   clear_at = CASE WHEN $2 = 'clear' THEN GREATEST(
     history.clear_at + 1, $4::bigint,
     (SELECT max((value->>'updatedAt')::bigint) FROM jsonb_each(history.entries))
@@ -44,7 +44,7 @@ ON CONFLICT (sync_key) DO UPDATE SET
     ), '{}'::jsonb)
     ELSE history.entries
   END
-WHERE history.bucket <> EXCLUDED.bucket OR history.requests < $6::integer
+WHERE history.bucket < EXCLUDED.bucket OR history.requests < $6::integer
 RETURNING jsonb_build_object(
   'clearAt', clear_at,
   'entries', CASE WHEN $2 = 'read'
@@ -85,7 +85,12 @@ async function query(databaseUrl: string, sql: string, params: string[] = []) {
 let initializing: Promise<unknown> | undefined;
 
 export async function neonWatchSync(databaseUrl: string, key: string, action: 'read' | 'write' | 'clear', entries: SyncEntry[], rateLimit = 75) {
-  const payload = Object.fromEntries(entries.map(entry => [watchIdentity(entry), entry]));
+  const newest = new Map<string, SyncEntry>();
+  for (const entry of entries) {
+    const identity = watchIdentity(entry);
+    if ((newest.get(identity)?.updatedAt ?? 0) < entry.updatedAt) newest.set(identity, entry);
+  }
+  const payload = Object.fromEntries(newest);
   const params = [key, action, JSON.stringify(payload), String(Date.now()), String(syncHistoryLimit), String(rateLimit)];
   let result = await query(databaseUrl, exchange, params);
   if (result === null) {

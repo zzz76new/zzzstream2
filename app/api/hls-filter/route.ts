@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { analyzeHlsSponsorRanges, isSafeRemoteHlsUrl } from '@/lib/hlsFilter';
 
+export const runtime = 'nodejs';
+
 const cacheHeaders = { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' };
 
 export async function GET(request: Request) {

@@ -1,7 +1,6 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { clearSavedSession } from '@/components/SessionPersistence';
 import { syncStateEvent, syncStatus } from '@/lib/deviceSync';
 
 function subscribeSync(callback: () => void) {
@@ -13,7 +12,6 @@ export function LogoutButton({ className }: { className: string }) {
   return (
     <button
       type="submit"
-      onClick={() => clearSavedSession()}
       className={className}
     >
       Đăng xuất

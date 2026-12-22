@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 const site = 'https://zzzstream.vercel.app';
 const offline = fileURLToPath(new URL('./offline.html', import.meta.url));
 const partition = 'persist:zzzstream';
+let flushedOnQuit = false;
+let flushingOnQuit = false;
 
 function trusted(url) {
   try { return new URL(url).origin === site; } catch { return false; }
@@ -43,7 +45,16 @@ app.whenReady().then(() => {
   profile.setPermissionCheckHandler((_contents, permission, origin) => allowed(permission, origin));
   openWindow();
 });
-app.on('before-quit', () => {
-  void session.fromPartition(partition).cookies.flushStore().catch(() => {});
+app.on('before-quit', event => {
+  if (flushedOnQuit) return;
+  event.preventDefault();
+  if (flushingOnQuit) return;
+  flushingOnQuit = true;
+  void session.fromPartition(partition).cookies.flushStore().catch(error => {
+    console.error('Could not flush Chromium cookies on exit', error);
+  }).finally(() => {
+    flushedOnQuit = true;
+    app.quit();
+  });
 });
 app.on('window-all-closed', () => app.quit());

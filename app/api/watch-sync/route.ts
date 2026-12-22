@@ -48,7 +48,11 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get('sec-fetch-site') === 'cross-site') return reply({ error: 'origin' }, 403);
+  const origin = request.headers.get('origin');
+  const fetchSite = request.headers.get('sec-fetch-site');
+  if ((origin && origin !== new URL(request.url).origin) || (fetchSite && fetchSite !== 'same-origin')) {
+    return reply({ error: 'origin' }, 403);
+  }
   const id = await currentAccount();
   if (!id) return reply({ error: 'session' }, 401);
   let body: Record<string, unknown>;

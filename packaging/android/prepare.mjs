@@ -63,13 +63,13 @@ const original = await readFile(gradle, 'utf8');
 const appIdPattern = /\bapplicationId\s+['"][^'"]+['"]/;
 const code = /\bversionCode\s*(?:=\s*)?\d+/;
 const name = /\bversionName\s*(?:=\s*)?['"][^'"]+['"]/;
-if (!code.test(original) || !name.test(original)) throw new Error('Unexpected Capacitor Gradle template; version not applied');
-let updatedGradle = original
+if (!appIdPattern.test(original) || !code.test(original) || !name.test(original)) {
+  throw new Error('Unexpected Capacitor Gradle template; application ID and version not applied');
+}
+const updatedGradle = original
+  .replace(appIdPattern, `applicationId "${profile.appId}"`)
   .replace(code, `versionCode = ${version.code}`)
   .replace(name, `versionName = "${version.name}"`);
-if (appIdPattern.test(updatedGradle)) {
-  updatedGradle = updatedGradle.replace(appIdPattern, `applicationId "${profile.appId}"`);
-}
 await writeFile(gradle, updatedGradle, 'utf8');
 
 // Write matching appId, appName and reliable WebView appendUserAgent (keeping server.url clean without query params).
@@ -83,8 +83,7 @@ if (await access(generatedConfig).then(() => true, () => false)) {
   await writeFile(generatedConfig, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
 }
 
-// Persist Android WebView cookies & DOM storage immediately to disk when app pauses/stops
-// so ID login is NEVER lost when closing the app on Android TV or Mobile.
+// Flush persistent WebView cookies during normal exit and backgrounding.
 const mainActivity = new URL('java/vn/zzzstream/app/MainActivity.java', native);
 const customMainActivity = `package vn.zzzstream.app;
 
@@ -103,7 +102,6 @@ public class MainActivity extends BridgeActivity {
             cookieManager.setAcceptThirdPartyCookies(this.bridge.getWebView(), true);
             WebSettings settings = this.bridge.getWebView().getSettings();
             settings.setDomStorageEnabled(true);
-            settings.setDatabaseEnabled(true);
         }
     }
 

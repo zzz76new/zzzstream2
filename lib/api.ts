@@ -50,7 +50,7 @@ export async function searchMoviesFiltered(
     return { items: [], page: 1, totalPages: 1, totalItems: 0, source: 'kkphim', hasActiveFilters };
   }
 
-  const primary = new URLSearchParams({ keyword: term, page: String(page), limit: String(Math.max(24, limit)) });
+  const primary = new URLSearchParams({ keyword: term, page: String(page), limit: String(limit) });
   if (category) primary.set('category', category);
   if (country) primary.set('country', country);
   if (year) primary.set('year', year);
@@ -60,9 +60,13 @@ export async function searchMoviesFiltered(
     const items = uniqueMovies(matches);
     const matchedTerm = fold(term);
     items.sort((left, right) => searchRank(right, matchedTerm) - searchRank(left, matchedTerm));
-    const pageSize = Number(pagination.totalItemsPerPage) || Math.max(24, limit);
-    const pages = Number(pagination.totalPages) || Math.ceil(Number(pagination.totalItems) / pageSize) || 1;
-    return { items, page, totalPages: Math.max(1, pages), totalItems: items.length, source, hasActiveFilters };
+    const pageSize = Number(pagination.totalItemsPerPage) || limit;
+    const providerCount = Number(pagination.totalItems);
+    const knownCount = Number.isSafeInteger(providerCount) && providerCount >= items.length;
+    const pages = Number(pagination.totalPages) || Math.ceil(providerCount / pageSize) || 1;
+    const totalPages = Number.isSafeInteger(pages) && pages > 0 ? pages : 1;
+    const totalItems = knownCount && (source === 'kkphim' || !hasActiveFilters) ? providerCount : items.length;
+    return { items, page, totalPages, totalItems, source, hasActiveFilters };
   }
 
   let primaryResult: SearchMoviesResult | undefined;
@@ -70,7 +74,7 @@ export async function searchMoviesFiltered(
   try {
     const { items, pagination } = await searchKKPhim(primary.toString());
     primaryResult = result(items, pagination, 'kkphim');
-    if (items.length || page > 1) return primaryResult;
+    if (items.length || (page > 1 && primaryResult.totalPages > 1)) return primaryResult;
   } catch (error) { primaryError = error; }
 
   // Never silently broaden a user's filters, even if the backup ignores a query parameter.

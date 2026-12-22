@@ -11,7 +11,7 @@ function secret() {
 }
 
 function validId(id: string) {
-  return idPattern.test(id) && (process.env.STREAMX_LOGIN_IDS ?? '').split(',').includes(id);
+  return idPattern.test(id) && (process.env.STREAMX_LOGIN_IDS ?? '').split(',').some(value => value.trim() === id);
 }
 
 function signature(value: string) {
@@ -21,7 +21,8 @@ function signature(value: string) {
 export function issueSession(id: string) {
   if (secret().length < 32 || !validId(id)) return null;
   const payload = id + '.' + (Math.floor(Date.now() / 1000) + sessionAge);
-  return payload + '.' + signature('session:' + payload);
+  // Earlier session tokens could be exported to browser storage.
+  return payload + '.' + signature('cookie-session:' + payload);
 }
 
 export function verifySession(value?: string) {
@@ -29,13 +30,8 @@ export function verifySession(value?: string) {
   const [id, expiry, sig, extra] = value.split('.');
   if (extra !== undefined || !sig || !/^[A-Za-z0-9_-]{43}$/.test(sig) || !validId(id) || !/^\d{10}$/.test(expiry ?? '') ||
     Number(expiry) <= Math.floor(Date.now() / 1000)) return null;
-  const expected = signature('session:' + id + '.' + expiry);
+  const expected = signature('cookie-session:' + id + '.' + expiry);
   return sig.length === expected.length && timingSafeEqual(Buffer.from(sig, 'utf8'), Buffer.from(expected, 'utf8')) ? id : null;
-}
-
-export async function currentSessionToken() {
-  const token = (await cookies()).get(sessionCookie)?.value;
-  return token && verifySession(token) ? token : null;
 }
 
 export async function currentAccount() {
