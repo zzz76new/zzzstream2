@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Navbar from '@/components/Navbar';
 import Sidebar from '@/components/Sidebar';
 import BottomNav from '@/components/BottomNav';
+import SiteFooter from '@/components/SiteFooter';
 import DeviceSyncRuntime from '@/components/DeviceSyncRuntime';
 import SessionPersistence from '@/components/SessionPersistence';
 import AppUpdateNotifier from '@/components/AppUpdateNotifier';
@@ -36,9 +37,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <TvDpadNav />
         <BrandIntro />
         <Sidebar />
-        <div className="streamx-shell w-full min-w-0 max-w-full pb-28 lg:pb-0 lg:pl-60">
+        <div className="streamx-shell flex min-h-dvh w-full min-w-0 max-w-full flex-col pb-28 lg:pb-0 lg:pl-60">
           <Navbar />
-          <div className="pb-[env(safe-area-inset-bottom)] lg:pb-0">{children}</div>
+          <div className="flex-1">{children}</div>
+          <div className="pb-[env(safe-area-inset-bottom)] lg:pb-0">
+            <SiteFooter />
+          </div>
         </div>
         <BottomNav />
         <AppUpdateNotifier />

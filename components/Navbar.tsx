@@ -17,19 +17,10 @@ export default function Navbar() {
   return (
     <header className="streamx-navbar streamx-page-gutters sticky top-0 z-40 w-full max-w-full bg-[var(--bg-header)] backdrop-blur-xl border-b border-[var(--border-subtle)] py-2 transition-colors duration-200">
       <div className="streamx-navbar-inner flex md:grid md:grid-cols-12 items-center justify-between w-full max-w-[1440px] mx-auto gap-2 sm:gap-4 min-w-0">
-        {/* BÊN TRÁI: Thương hiệu ZzzStream */}
+        {/* BÊN TRÁI: Thương hiệu ZzzStream (mobile) */}
         <div className="streamx-navbar-brand-desktop md:col-span-3 flex items-center justify-start shrink-0">
           <Link href="/" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] lg:hidden">
             <BrandLogo compact />
-          </Link>
-          <Link
-            href="/"
-            className="hidden items-center min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:scale-95 transition-colors group shrink-0 lg:inline-flex"
-          >
-            <span className="text-[11px] sm:text-xs font-medium italic text-[var(--accent-soft-text)] tracking-tight group-hover:text-[var(--text-primary)] transition-colors whitespace-nowrap">
-              <span className="hidden sm:inline">Design by </span>
-              <span className="font-bold not-italic text-[var(--text-primary)]">Van Tin</span>
-            </span>
           </Link>
         </div>
 

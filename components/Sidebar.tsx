@@ -2,14 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { History, Home, MonitorSmartphone, UserRound, Search } from 'lucide-react';
+import { History, Home, UserRound, Search } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 
 const items = [
   { name: 'Trang chủ', href: '/', icon: Home },
   { name: 'Tìm kiếm', href: '/tim-kiem', icon: Search },
   { name: 'Đang xem', href: '/dang-xem', icon: History },
-  { name: 'Đồng bộ', href: '/dong-bo', icon: MonitorSmartphone },
   { name: 'Tài khoản', href: '/tai-khoan', icon: UserRound },
 ];
 
