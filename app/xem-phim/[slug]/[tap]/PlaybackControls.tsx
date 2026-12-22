@@ -432,6 +432,10 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
   const sponsorLabel = activeSkipRange?.reason ?? visualSponsorLabel ?? null;
   const lastAutoSkipAtRef = useRef(0);
   const lastVisualSkipAtRef = useRef(0);
+  const onManualSeekRef = useRef(onManualSeek);
+  useEffect(() => {
+    onManualSeekRef.current = onManualSeek;
+  }, [onManualSeek]);
 
   useEffect(() => {
     if (!autoSkipSponsor) return;
@@ -450,7 +454,7 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
         try {
           const target = Math.min(video.duration || matchedRange.end + 0.25, matchedRange.end + 0.25);
           video.currentTime = target;
-          onManualSeek();
+          onManualSeekRef.current();
           setNotice('Đã tự bỏ qua nhà tài trợ');
         } catch {
           lastAutoSkipAtRef.current = 0;
@@ -462,7 +466,7 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
         lastVisualSkipAtRef.current = now;
         try {
           video.currentTime = Math.min(video.duration || current + 3, current + 3);
-          onManualSeek();
+          onManualSeekRef.current();
           setNotice('Đã tự bỏ qua nhà tài trợ');
         } catch {
           lastVisualSkipAtRef.current = 0;
@@ -479,7 +483,7 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
       video.removeEventListener('seeked', tryAutoSkip);
       video.removeEventListener('loadedmetadata', tryAutoSkip);
     };
-  }, [autoSkipSponsor, skipRanges, visualSponsorLabel, videoRef, onManualSeek]);
+  }, [autoSkipSponsor, skipRanges, visualSponsorLabel, videoRef]);
 
   useEffect(() => {
     if (!notice) return;

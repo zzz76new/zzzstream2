@@ -158,6 +158,18 @@ export default function TvDpadNav() {
       const activeZone = zoneOf(active);
       let pool = items;
 
+      // Inside a horizontal toolbar (e.g. video player controls), Left/Right stays on the toolbar first
+      const toolbar = active.closest('.streamx-playback-actions');
+      if (toolbar && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        const toolbarItems = items.filter((el) => toolbar.contains(el));
+        const toolbarNext = findBestCandidate(active, toolbarItems, event.key);
+        if (toolbarNext) {
+          event.preventDefault();
+          toolbarNext.focus({ preventScroll: true });
+          return;
+        }
+      }
+
       // Keep Up/Down strictly inside current zone (never accidentally jump from main/header into TV sidebar rail!)
       if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
         pool = items.filter((el) => zoneOf(el) === activeZone);
