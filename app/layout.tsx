@@ -4,6 +4,7 @@ import Sidebar from '@/components/Sidebar';
 import BottomNav from '@/components/BottomNav';
 import DeviceSyncRuntime from '@/components/DeviceSyncRuntime';
 import SessionPersistence from '@/components/SessionPersistence';
+import AppUpdateNotifier from '@/components/AppUpdateNotifier';
 import BrandIntro from '@/components/BrandIntro';
 import TvDpadNav from '@/components/TvDpadNav';
 import './globals.css';
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="pb-[env(safe-area-inset-bottom)] lg:pb-0">{children}</div>
         </div>
         <BottomNav />
+        <AppUpdateNotifier />
       </body>
     </html>
   );

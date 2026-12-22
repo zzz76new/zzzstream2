@@ -30,6 +30,9 @@ const profile = profiles[target];
 const root = new URL('./', import.meta.url);
 const native = new URL('android/app/src/main/', root);
 const version = releaseVersion();
+const versionedUserAgent = target === 'tv'
+  ? `ZzzStreamTV/${version.name} Android TV Leanback`
+  : `ZzzStreamMobile/${version.name}`;
 
 function cap(...args) {
   const cli = fileURLToPath(new URL('node_modules/@capacitor/cli/bin/capacitor', root));
@@ -81,7 +84,7 @@ if (await access(generatedConfig).then(() => true, () => false)) {
   cfg.appId = profile.appId;
   cfg.appName = profile.appName;
   cfg.server = { ...(cfg.server ?? {}), url: 'https://zzzstream.vercel.app' };
-  cfg.android = { ...(cfg.android ?? {}), appendUserAgent: profile.appendUserAgent };
+  cfg.android = { ...(cfg.android ?? {}), appendUserAgent: versionedUserAgent };
   await writeFile(generatedConfig, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
 }
 
