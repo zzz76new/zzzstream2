@@ -785,8 +785,7 @@ body {
 }
 
 .streamx-seek input:focus-visible + .streamx-seek-rail {
-  outline: 2px solid var(--player-accent);
-  outline-offset: 4px;
+  outline: none;
 }
 
 .streamx-seek-tooltip {
@@ -845,7 +844,11 @@ body {
 
 .streamx-player:focus-visible,
 .streamx-player :is(button, a, select, .streamx-volume input):focus-visible {
-  outline: 2px solid var(--player-accent);
+  outline: none;
+}
+
+html.is-tv .streamx-player :is(button, a, select, .streamx-volume input):focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
   outline-offset: -2px;
 }
 
@@ -902,7 +905,7 @@ body {
 
 .streamx-settings-panel label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.5rem; }
 .streamx-settings-panel select { min-height: 44px; width: 100%; min-width: 0; padding: 0 0.35rem; border: 1px solid #ffffff40; border-radius: 0.35rem; background: #1c1c1c; }
-.streamx-settings-panel button[role="switch"][aria-checked="true"] { border-color: var(--player-accent); background: var(--player-accent); }
+.streamx-settings-panel button[role="switch"][aria-checked="true"] { border-color: transparent; background: var(--player-accent); }
 
 .streamx-playback-center,
 .streamx-playback-spinner {
@@ -949,7 +952,17 @@ body {
   pointer-events: none;
 }
 
-.streamx-playback-feedback span,
+.streamx-playback-feedback span {
+  padding: 0.35rem 0.7rem;
+  background: transparent;
+  color: #ffffff;
+  font-size: clamp(0.85rem, 2.5cqw, 1.05rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
 .streamx-playback-notice {
   padding: 0.35rem 0.7rem;
   border-radius: 0.5rem;
@@ -966,38 +979,29 @@ body {
 .streamx-player[data-action-feedback="true"] .streamx-playback-spinner { opacity: 0; }
 
 .streamx-playback-feedback[data-action="true"] span {
-  display: grid;
-  justify-items: center;
-  gap: 0.3rem;
-  min-width: clamp(4.6rem, 14cqw, 6.4rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   max-width: 75%;
-  padding: 0.6rem 0.85rem;
-  border: 1px solid rgba(229, 9, 20, 0.45);
-  border-radius: 1rem;
-  background: rgba(10, 10, 10, 0.92);
+  padding: 0.35rem 0.7rem;
+  border: 0;
+  background: transparent;
   color: #ffffff;
-  font-size: clamp(0.75rem, 2.5cqw, 0.95rem);
+  font-size: clamp(0.85rem, 2.5cqw, 1.05rem);
   font-variant-numeric: tabular-nums;
   font-weight: 650;
   text-align: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
   animation: streamx-player-action 650ms ease-out both;
 }
 
 .streamx-playback-feedback[data-action="true"] svg {
-  width: clamp(1.4rem, 5cqw, 2.2rem);
-  height: clamp(1.4rem, 5cqw, 2.2rem);
-  color: var(--player-accent);
+  display: none;
 }
 
 .streamx-playback-feedback[data-action="true"]::before {
-  position: absolute;
-  z-index: -1;
-  width: clamp(3rem, 16cqw, 7rem);
-  aspect-ratio: 1;
-  border: 2px solid rgba(229, 9, 20, 0.6);
-  border-radius: 50%;
-  content: '';
-  animation: streamx-player-ripple 550ms ease-out both;
+  content: none;
+  display: none;
 }
 
 @keyframes streamx-player-action {
