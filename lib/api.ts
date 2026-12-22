@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import type { MovieSource, UnifiedMovie } from '@/types/movie';
 import * as kkphim from './providers/kkphim';
+import * as ophim from './providers/ophim';
 import { compactMovieTitle, fold, moviePart, movieSeriesTitle, uniqueMovies } from './movieIdentity';
 export { MovieProviderError } from './providers/shared';
 
@@ -9,10 +10,14 @@ export const getMovies = unstable_cache(
   ['kkphim-catalog-v1'], { revalidate: 300 },
 );
 export const searchKKPhim = unstable_cache(kkphim.search, ['kkphim-search-v1'], { revalidate: 60 });
+export const searchOPhim = unstable_cache(ophim.search, ['ophim-search-v1'], { revalidate: 60 });
 export const getMovieDetail = unstable_cache(kkphim.detail, ['kkphim-detail-v1'], { revalidate: 120 });
+export const getOPhimDetail = unstable_cache(ophim.detail, ['ophim-detail-v1'], { revalidate: 120 });
+export const getMovieTaxonomy = unstable_cache(kkphim.taxonomy, ['kkphim-taxonomy-v1'], { revalidate: 86400 });
 
 export interface SearchFilterOptions {
   category?: string;
+  country?: string;
   year?: string;
   lang?: string;
   page?: number;
@@ -36,9 +41,10 @@ export async function searchMoviesFiltered(
   const page = Number.isInteger(options.page) && (options.page ?? 1) > 0 ? options.page! : 1;
   const limit = options.limit ?? 24;
   const category = options.category?.trim() ?? '';
+  const country = options.country?.trim() ?? '';
   const year = options.year?.trim() ?? '';
   const lang = options.lang?.trim() ?? '';
-  const hasActiveFilters = Boolean(category || year || lang);
+  const hasActiveFilters = Boolean(category || country || year || lang);
 
   if (!term) {
     return { items: [], page: 1, totalPages: 1, totalItems: 0, source: 'kkphim', hasActiveFilters };
@@ -46,21 +52,43 @@ export async function searchMoviesFiltered(
 
   const primary = new URLSearchParams({ keyword: term, page: String(page), limit: String(Math.max(24, limit)) });
   if (category) primary.set('category', category);
+  if (country) primary.set('country', country);
   if (year) primary.set('year', year);
   if (lang) primary.set('sort_lang', lang);
 
-  const { items: matches, pagination } = await searchKKPhim(primary.toString());
-  const items = uniqueMovies(matches);
-  const matchedTerm = fold(term);
-  items.sort((left, right) => searchRank(right, matchedTerm) - searchRank(left, matchedTerm));
-  return {
-    items,
-    page,
-    totalPages: Math.max(1, Number(pagination.totalPages) || 1),
-    totalItems: items.length,
-    source: 'kkphim',
-    hasActiveFilters,
+  function result(matches: UnifiedMovie[], pagination: Record<string, unknown>, source: MovieSource): SearchMoviesResult {
+    const items = uniqueMovies(matches);
+    const matchedTerm = fold(term);
+    items.sort((left, right) => searchRank(right, matchedTerm) - searchRank(left, matchedTerm));
+    const pageSize = Number(pagination.totalItemsPerPage) || Math.max(24, limit);
+    const pages = Number(pagination.totalPages) || Math.ceil(Number(pagination.totalItems) / pageSize) || 1;
+    return { items, page, totalPages: Math.max(1, pages), totalItems: items.length, source, hasActiveFilters };
+  }
+
+  let primaryResult: SearchMoviesResult | undefined;
+  let primaryError: unknown;
+  try {
+    const { items, pagination } = await searchKKPhim(primary.toString());
+    primaryResult = result(items, pagination, 'kkphim');
+    if (items.length || page > 1) return primaryResult;
+  } catch (error) { primaryError = error; }
+
+  // Never silently broaden a user's filters, even if the backup ignores a query parameter.
+  const matchesFilter = (movie: UnifiedMovie) => {
+    const slugify = (name: string) => fold(name).replace(/ /g, '-');
+    const language = fold(movie.lang).replace(/\s/g, '');
+    return (!category || movie.category?.some(name => slugify(name) === category)) &&
+      (!country || movie.country?.some(name => slugify(name) === country)) &&
+      (!year || String(movie.year) === year) &&
+      (!lang || language.includes(fold(lang).replace(/\s/g, '')));
   };
+  try {
+    const { items, pagination } = await searchOPhim(primary.toString());
+    return result(items.filter(matchesFilter), pagination, 'ophim');
+  } catch (error) {
+    if (primaryResult) return primaryResult;
+    throw primaryError ?? error;
+  }
 }
 
 function searchRank(movie: UnifiedMovie, term: string) {

@@ -4,11 +4,12 @@ import Sidebar from '@/components/Sidebar';
 import BottomNav from '@/components/BottomNav';
 import DeviceSyncRuntime from '@/components/DeviceSyncRuntime';
 import BrandIntro from '@/components/BrandIntro';
+import TvDpadNav from '@/components/TvDpadNav';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'StreamX - Xem Phim Online',
-  description: 'Khám phá phim mới, phim bộ và phim lẻ trên StreamX.',
+  title: 'ZzzStream - Xem Phim Online',
+  description: 'Khám phá phim mới, phim bộ và phim lẻ trên ZzzStream — tối ưu cho Laptop, Mobile và TV.',
   referrer: 'no-referrer',
 };
 
@@ -16,7 +17,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0d0d0c',
+  themeColor: '#131319',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="vi" className="dark" suppressHydrationWarning>
       <body className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200">
         <DeviceSyncRuntime />
+        <TvDpadNav />
         <BrandIntro />
         <Sidebar />
         <div className="w-full min-w-0 max-w-full pb-28 lg:pb-0 lg:pl-60">

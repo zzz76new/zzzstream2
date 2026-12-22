@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent 
 import SafePlayer from '@/components/SafePlayer';
 import { formatWatchTime, parseWatchTime, rememberOpenedEpisode, resumeSeconds, saveWatchPosition, subscribeHistory, type WatchTarget } from '@/lib/watchHistory';
 import type { UnifiedEpisode } from '@/types/movie';
+import { beginPlayback, failPlayback } from '@/lib/playbackFallback';
 import TrackedPlayer from './TrackedPlayer';
 
 const controlStyle = 'min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-control)] px-4 text-sm font-medium hover:bg-[var(--bg-control-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
@@ -49,30 +50,33 @@ function EmbeddedPlayback({ embed, target }: { embed: string; target: WatchTarge
 }
 
 export default function WatchClient({ startAt, target, sources, nextHref, backHref }: { startAt?: number; target: WatchTarget; sources: UnifiedEpisode[]; nextHref?: string; backHref: string }) {
-  const [selected, setSelected] = useState(0);
-  const [embedded, setEmbedded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const { embed, m3u8 } = sources[selected];
+  const [attempt, setAttempt] = useState(() => beginPlayback(sources));
+  const { selected, mode, revision } = attempt;
+  const { embed, m3u8 } = sources[selected] ?? {};
 
-  const handleError = useCallback(() => setFailed(true), []);
+  const handleError = useCallback(() => {
+    setAttempt(current => failPlayback(sources, current, revision));
+  }, [sources, revision]);
+  const canUseHls = sources.some(source => source.m3u8);
   const sourceControls = (
     <>
         {sources.length > 1 && (
           <select aria-label="Máy chủ phát" value={selected} className={controlStyle}
             onChange={(event) => {
-              setSelected(Number(event.target.value));
-              setEmbedded(false);
-              setFailed(false);
+              const preferred = Number(event.target.value);
+              setAttempt(current => beginPlayback(sources, preferred, current.revision + 1, true));
             }}>
             {sources.map((_, index) => (
               <option key={index} value={index}>Luồng {index + 1}</option>
             ))}
           </select>
         )}
-        {m3u8 && embed && (
+        {((mode === 'embed' && canUseHls) || (mode === 'hls' && embed)) && (
           <button type="button" className={controlStyle}
-            onClick={() => { setEmbedded(!embedded); setFailed(false); }}>
-            {embedded ? 'Phát có lưu vị trí' : 'Dùng nguồn dự phòng'}
+            onClick={() => setAttempt(current => current.mode === 'embed'
+              ? beginPlayback(sources, current.selected, current.revision + 1)
+              : { ...current, mode: 'embed', revision: current.revision + 1 })}>
+            {mode === 'embed' ? 'Phát có lưu vị trí' : 'Dùng nguồn dự phòng'}
           </button>
         )}
     </>
@@ -80,20 +84,20 @@ export default function WatchClient({ startAt, target, sources, nextHref, backHr
 
   return (
     <div className="streamx-watch-media min-w-0 space-y-3">
-      {failed && !embedded ? (
+      {mode === 'failed' ? (
         <div className="streamx-watch-error">
           <p role="alert">Tạm thời không phát được video.</p>
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" className={controlStyle} onClick={() => setFailed(false)}>Thử lại</button>
+            <button type="button" className={controlStyle} onClick={() => setAttempt(current => beginPlayback(sources, current.preferred, current.revision + 1))}>Thử lại</button>
             {sourceControls}
           </div>
         </div>
-      ) : m3u8 && !embedded ? (
-        <TrackedPlayer startAt={startAt} key={selected} url={m3u8} target={target} nextHref={nextHref} backHref={backHref}
+      ) : m3u8 && mode === 'hls' ? (
+        <TrackedPlayer startAt={revision === 0 ? startAt : undefined} key={revision} url={m3u8} target={target} nextHref={nextHref} backHref={backHref}
           sourceControls={sourceControls} onError={handleError} />
-      ) : embed ? (
+      ) : embed && mode === 'embed' ? (
         <>
-          <EmbeddedPlayback key={selected} embed={embed} target={target} />
+          <EmbeddedPlayback key={revision} embed={embed} target={target} />
           <div className="streamx-watch-support streamx-source-chips">{sourceControls}</div>
         </>
       ) : (

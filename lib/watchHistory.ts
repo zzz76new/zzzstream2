@@ -50,7 +50,7 @@ function storageKey(target: Pick<WatchTarget, 'slug' | 'episode' | 'episodeName'
 // Older versions kept one record per provider and film. Read both until the episode is saved again.
 function readPosition(target: WatchTarget) {
   const candidates = [storageKey(target)];
-  if (!browserAccount()) candidates.push(...['kkphim', 'nguonc'].map(id => legacyPrefix + id + ':' + target.slug));
+  if (!browserAccount()) candidates.push(...['kkphim', 'nguonc', 'ophim'].map(id => legacyPrefix + id + ':' + target.slug));
   return candidates.map(key => decodeEntry(localStorage.getItem(key)))
     .filter((entry): entry is WatchEntry => !!entry && storageKey(entry) === storageKey(target))
     .sort((a, b) => b.updatedAt - a.updatedAt)[0];
@@ -62,7 +62,7 @@ function decodeEntry(value: string | null): WatchEntry | null {
     const raw = JSON.parse(value) as Partial<WatchEntry> | null;
     if (
       !raw ||
-      (raw.source !== 'kkphim' && raw.source !== 'nguonc') ||
+      (raw.source !== 'kkphim' && raw.source !== 'nguonc' && raw.source !== 'ophim') ||
       typeof raw.slug !== 'string' || !raw.slug.trim() ||
       typeof raw.title !== 'string' || !raw.title.trim() ||
       typeof raw.episode !== 'string' || !raw.episode.trim()

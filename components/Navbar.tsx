@@ -15,12 +15,12 @@ export default function Navbar() {
   }, [isDark]);
 
   return (
-    <header className="streamx-page-gutters sticky top-0 z-40 w-full max-w-full bg-[var(--bg-header)] border-b border-[var(--border-subtle)] py-2 transition-colors duration-200">
+    <header className="streamx-page-gutters sticky top-0 z-40 w-full max-w-full bg-[var(--bg-header)] backdrop-blur-xl border-b border-[var(--border-subtle)] py-2 transition-colors duration-200">
       <div className="flex md:grid md:grid-cols-12 items-center justify-between w-full max-w-[1440px] mx-auto gap-2 sm:gap-4 min-w-0">
-        {/* BÊN TRÁI: Thương hiệu "Design by Van Tin" */}
+        {/* BÊN TRÁI: Thương hiệu ZzzStream */}
         <div className="md:col-span-3 flex items-center justify-start shrink-0">
           <Link href="/" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] lg:hidden">
-            <BrandLogo className="streamx-brand-compact" />
+            <BrandLogo compact />
           </Link>
           <Link
             href="/"

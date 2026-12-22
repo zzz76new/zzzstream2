@@ -9,7 +9,7 @@ export type MediaOptions = {
   onSelect: (index: number) => void;
 };
 
-export default function PlaybackSettings({ open, onToggle, rate, onRate, quality, audio, subtitles, sourceControls }: {
+export default function PlaybackSettings({ open, onToggle, rate, onRate, quality, audio, subtitles, sourceControls, autoSkipSponsor, onToggleAutoSkipSponsor }: {
   open: boolean;
   onToggle: () => void;
   rate: number;
@@ -18,6 +18,8 @@ export default function PlaybackSettings({ open, onToggle, rate, onRate, quality
   audio: MediaOptions;
   subtitles: MediaOptions;
   sourceControls?: ReactNode;
+  autoSkipSponsor?: boolean;
+  onToggleAutoSkipSponsor?: (enabled: boolean) => void;
 }) {
   const id = useId();
   const groups = [
@@ -46,6 +48,17 @@ export default function PlaybackSettings({ open, onToggle, rate, onRate, quality
             </select>
           </label>
         ))}
+        {onToggleAutoSkipSponsor && (
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <span>Tự tua nhà tài trợ</span>
+            <input
+              type="checkbox"
+              checked={Boolean(autoSkipSponsor)}
+              onChange={(event) => onToggleAutoSkipSponsor(event.currentTarget.checked)}
+              className="h-4 w-4 accent-[var(--accent)]"
+            />
+          </label>
+        )}
         {sourceControls}
       </div>}
     </div>

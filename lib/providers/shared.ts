@@ -71,7 +71,7 @@ export function normalizeMovie(value: unknown, source: MovieSource, imageBase?: 
   };
 }
 
-export async function request(url: string): Promise<RecordData | null> {
+export async function requestJson(url: string): Promise<unknown> {
   const signal = AbortSignal.timeout(8000);
   try {
     const response = await fetch(url, {
@@ -85,12 +85,17 @@ export async function request(url: string): Promise<RecordData | null> {
       const code = response.status === 429 ? 'provider_rate_limit' : 'provider_unavailable';
       throw new MovieProviderError(code, `Movie provider HTTP ${response.status}`);
     }
-    return record(await response.json());
+    return await response.json();
   } catch (error) {
     if (error instanceof MovieProviderError) throw error;
     const code = signal.aborted ? 'provider_timeout' : 'provider_unavailable';
     throw new MovieProviderError(code, 'Could not read the movie provider response', { cause: error });
   }
+}
+
+export async function request(url: string): Promise<RecordData | null> {
+  const payload = await requestJson(url);
+  return payload === null ? null : record(payload);
 }
 
 export function readMovies(payload: RecordData | null, source: MovieSource): UnifiedMovie[] {
@@ -100,9 +105,10 @@ export function readMovies(payload: RecordData | null, source: MovieSource): Uni
     throw new MovieProviderError('provider_unavailable', 'Movie provider returned an invalid list');
   }
 
-  const imageBase = source === 'kkphim'
-    ? httpUrl(data.APP_DOMAIN_CDN_IMAGE ?? payload?.APP_DOMAIN_CDN_IMAGE) || 'https://phimimg.com'
-    : undefined;
+  const cdn = httpUrl(data.APP_DOMAIN_CDN_IMAGE ?? payload?.APP_DOMAIN_CDN_IMAGE);
+  const imageBase = source === 'ophim'
+    ? `${(cdn || 'https://img.ophim.live').replace(/\/$/, '').replace(/\/uploads\/movies$/, '')}/uploads/movies/`
+    : source === 'kkphim' ? cdn || 'https://phimimg.com' : undefined;
   const movies = items
     .map((item) => normalizeMovie(item, source, imageBase))
     .filter((movie): movie is UnifiedMovie => movie !== null);

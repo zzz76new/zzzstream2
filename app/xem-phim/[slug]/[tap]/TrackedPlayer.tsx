@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { browserAccount } from '@/lib/browserAccount';
 import { flushSyncBeacon, syncNow } from '@/lib/deviceSync';
 import { loadHls, type HlsInstance } from '@/lib/hlsPlayer';
-import PlaybackControls from './PlaybackControls';
+import PlaybackControls, { type SkipRange } from './PlaybackControls';
 import {
   formatWatchTime,
   markEpisodeCompleted,
@@ -16,13 +16,34 @@ import {
   type WatchTarget,
 } from '@/lib/watchHistory';
 
-export default function TrackedPlayer({ startAt, url, target, nextHref, backHref, sourceControls, onError }: {
+const AUTO_SKIP_KEY = 'zzzstream:auto-skip-sponsor';
+const AUTO_SKIP_EVENT = 'zzzstream:auto-skip-change';
+
+function subscribeAutoSkip(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener(AUTO_SKIP_EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener(AUTO_SKIP_EVENT, callback);
+  };
+}
+
+function readAutoSkip() {
+  try {
+    return window.localStorage.getItem(AUTO_SKIP_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export default function TrackedPlayer({ startAt, url, target, nextHref, backHref, sourceControls, skipRanges, onError }: {
   startAt?: number;
   url: string;
   target: WatchTarget;
   nextHref?: string;
   backHref: string;
   sourceControls?: ReactNode;
+  skipRanges?: SkipRange[];
   onError: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -33,6 +54,14 @@ export default function TrackedPlayer({ startAt, url, target, nextHref, backHref
   const [tracks, setTracks] = useState({ quality: [] as string[], audio: [] as string[], audioIndex: -1 });
   const [qualityIndex, setQualityIndex] = useState(-1);
   const [resumedFrom, setResumedFrom] = useState({ seconds: 0, remote: false });
+  const autoSkipSponsor = useSyncExternalStore(subscribeAutoSkip, readAutoSkip, () => false);
+
+  function handleToggleAutoSkip(enabled: boolean) {
+    try {
+      window.localStorage.setItem(AUTO_SKIP_KEY, enabled ? '1' : '0');
+      window.dispatchEvent(new Event(AUTO_SKIP_EVENT));
+    } catch { /* Ignore storage access errors. */ }
+  }
 
   const { source, slug, title, poster, episode, episodeName, server, originName, year } = target;
 
@@ -280,6 +309,7 @@ export default function TrackedPlayer({ startAt, url, target, nextHref, backHref
     <div className="space-y-2">
       <PlaybackControls videoRef={videoRef} frameRef={frameRef} title={title} episode={episodeName} nextHref={nextHref}
         backHref={backHref} sourceControls={sourceControls}
+        skipRanges={skipRanges} autoSkipSponsor={autoSkipSponsor} onToggleAutoSkipSponsor={handleToggleAutoSkip}
         resumeNotice={resumedFrom.seconds > 0 && (
           <div className="streamx-resume-panel">
             <span role="status">Tiếp tục từ {formatWatchTime(resumedFrom.seconds)}{resumedFrom.remote && ' (đã xem trên thiết bị khác)'}</span>

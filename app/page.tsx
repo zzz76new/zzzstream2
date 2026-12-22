@@ -15,7 +15,7 @@ export default async function HomePage() {
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-10 p-4 sm:p-6 lg:p-8">
-      <h1 className="sr-only">Trang chủ StreamX</h1>
+      <h1 className="sr-only">Trang chủ ZzzStream</h1>
       <ContinueWatchingSection />
       {sections.map(({ title, type }, index) => {
         const result = results[index];

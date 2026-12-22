@@ -61,7 +61,9 @@ function trackLabel(track: { label: string; language: string }, index: number) {
   return track.label || track.language || String(index + 1);
 }
 
-export default function PlaybackControls({ videoRef, frameRef, onManualSeek, title, episode, nextHref, backHref, resumeNotice, sourceControls, quality, hlsAudio, children }: {
+export type SkipRange = { start: number; end: number; reason?: string };
+
+export default function PlaybackControls({ videoRef, frameRef, onManualSeek, title, episode, nextHref, backHref, resumeNotice, sourceControls, quality, hlsAudio, skipRanges = [], autoSkipSponsor = false, onToggleAutoSkipSponsor, children }: {
   videoRef: RefObject<HTMLVideoElement | null>;
   frameRef: RefObject<HTMLDivElement | null>;
   onManualSeek: () => void;
@@ -73,6 +75,9 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
   sourceControls?: ReactNode;
   quality: MediaOptions;
   hlsAudio: MediaOptions;
+  skipRanges?: SkipRange[];
+  autoSkipSponsor?: boolean;
+  onToggleAutoSkipSponsor?: (enabled: boolean) => void;
   children: ReactNode;
 }) {
   const [media, setMedia] = useState(readMedia);
@@ -382,7 +387,31 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
     }, tap.type === 'mouse' ? 320 : 280);
   }
 
-  const visible = active || media.paused || dragging || settingsOpen;
+  const activeSkipRange = skipRanges.find(
+    (range) => Number.isFinite(range.start) && Number.isFinite(range.end) && range.end > range.start && media.time >= range.start && media.time < range.end - 0.5
+  );
+  const lastAutoSkippedRef = useRef<string>('');
+
+  useEffect(() => {
+    if (!autoSkipSponsor || !activeSkipRange) return;
+    const key = `${activeSkipRange.start}-${activeSkipRange.end}`;
+    if (lastAutoSkippedRef.current === key) return;
+    const video = videoRef.current;
+    if (!video) return;
+    lastAutoSkippedRef.current = key;
+    try {
+      video.currentTime = activeSkipRange.end;
+      setNotice('Đã tự bỏ qua đoạn nhà tài trợ');
+    } catch { /* Source may not be ready to seek yet. */ }
+  }, [autoSkipSponsor, activeSkipRange, videoRef]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 3000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const visible = active || media.paused || dragging || settingsOpen || Boolean(activeSkipRange);
   const time = Math.min(media.duration || media.time, Math.max(0, media.time));
   const playLabel = media.paused ? 'Phát' : 'Tạm dừng';
   const FeedbackIcon = feedback?.action ? feedbackIcons[feedback.action] : null;
@@ -413,6 +442,22 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
       )}
       {notice && <p role="status" className="streamx-playback-notice">{notice}</p>}
       {resumeNotice}
+      {activeSkipRange && !autoSkipSponsor && (
+        <button
+          type="button"
+          onClick={() => {
+            const video = videoRef.current;
+            if (!video) return;
+            try {
+              video.currentTime = activeSkipRange.end;
+              setNotice('Đã bỏ qua đoạn nhà tài trợ');
+            } catch { /* Ignore seek errors when source is unavailable. */ }
+          }}
+          className="absolute right-4 bottom-24 z-30 inline-flex items-center gap-2 rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-solid)] px-4 py-2 text-sm font-semibold text-white shadow-lg transition-transform hover:bg-[var(--accent-solid-hover)] focus-visible:outline-2 focus-visible:outline-white active:scale-95"
+        >
+          {activeSkipRange.reason ? `Bỏ qua: ${activeSkipRange.reason}` : 'Bỏ qua đoạn tài trợ'}
+        </button>
+      )}
       {nextHref && (media.ended || (media.duration > 0 && media.time >= Math.max(1, media.duration - 30))) && <NextEpisode href={nextHref} ended={media.ended} />}
       <div className="streamx-playback-controls" onPointerDown={reveal}>
         <SeekBar time={time} duration={media.duration} buffered={media.buffered} onSeek={seek} onStep={skip} onDragChange={(value) => { setDragging(value); reveal(); }} />
@@ -431,6 +476,7 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
           <div className="streamx-playback-right">
             <PlaybackSettings open={settingsOpen} onToggle={() => { setSettingsOpen(!settingsOpen); reveal(); }} rate={media.rate} onRate={changeRate}
               quality={quality} audio={audio} sourceControls={sourceControls}
+              autoSkipSponsor={autoSkipSponsor} onToggleAutoSkipSponsor={onToggleAutoSkipSponsor}
               subtitles={{ options: media.subtitleOptions, selected: media.subtitleIndex,
                 onSelect: (index) => {
                   const video = videoRef.current as PlayerVideo | null;

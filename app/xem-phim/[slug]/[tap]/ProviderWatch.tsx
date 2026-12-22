@@ -10,6 +10,7 @@ import EpisodeList from './EpisodeList';
 
 function language(name: string) {
   const normalized = fold(name);
+  if (/\bviet *sub\b/.test(normalized)) return 'vietsub';
   return ['long tieng', 'thuyet minh', 'vietsub'].find(tag => normalized.includes(tag)) ?? normalized;
 }
 
@@ -31,8 +32,11 @@ export default function ProviderWatch({ movie, tap, server, children }: {
   if (!found) return <MovieUnavailable />;
   const { selectedServer, episode, currentIndex } = found;
   const route = movie;
-  const sources = movie.episodes.filter(({ serverName }) => serverName === selectedServer.serverName)
-    .flatMap(({ items }) => items.filter((item) => item.slug === episode.slug));
+  // Stay within the selected audio/subtitle version rather than jumping from dub to Vietsub.
+  const episodeKeys = new Set([episode.slug, episode.name].map(episodeKey).filter(Boolean));
+  const alternatives = movie.episodes.filter(({ serverName }) => language(serverName) === language(selectedServer.serverName))
+    .flatMap(({ items }) => items.filter(item => [item.slug, item.name].some(value => episodeKeys.has(episodeKey(value)))));
+  const sources = [...new Map([episode, ...alternatives].map(item => [JSON.stringify([item.m3u8 || '', item.embed]), item])).values()];
   const nextEpisode = selectedServer.items.slice(currentIndex + 1).find((item) => item.slug !== episode.slug);
   return (
     <main className="streamx-watch-page mx-auto space-y-6 py-4 sm:py-6 lg:py-8">

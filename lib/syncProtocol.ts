@@ -54,7 +54,7 @@ export function parseSyncEntry(value: unknown, now = Date.now()): SyncEntry | nu
   if (!value || typeof value !== 'object') return null;
   const e = value as Partial<SyncEntry>;
   if (
-    (e.source !== 'kkphim' && e.source !== 'nguonc') || !validText(e.slug, 200) ||
+    (e.source !== 'kkphim' && e.source !== 'nguonc' && e.source !== 'ophim') || !validText(e.slug, 200) ||
     !/^[\p{L}\p{N}_-]+$/u.test(e.slug) || !validText(e.title, 240) ||
     !validText(e.episode, 160) || !validText(e.episodeName, 160) ||
     !validText(e.poster, 700, true) || (e.poster && !/^https?:\/\//i.test(e.poster)) ||

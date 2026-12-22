@@ -33,31 +33,50 @@
 
 html.dark {
   color-scheme: dark;
-  --bg-canvas: #0d0d0c;
-  --bg-header: rgba(19, 19, 19, 0.95);
-  --bg-sidebar: #0d0d0c;
-  --bg-surface: #1c1b1b;
-  --bg-surface-hover: #262525;
-  --bg-control: #27272a;
-  --bg-control-hover: #3f3f46;
-  --border-subtle: #2a2a2a;
-  --border-strong: #353534;
-  --text-primary: #f5f5f5;
-  --text-secondary: #d4d4d8;
-  --text-muted: #a1a1aa;
-  --accent: #e10111;
-  --accent-solid: #b90d1c;
-  --accent-solid-hover: #d41122;
-  --accent-soft-bg: rgba(225, 1, 17, 0.16);
-  --accent-soft-border: rgba(225, 1, 17, 0.42);
-  --accent-soft-text: #ffb4aa;
-  --focus-ring: #ff817b;
-  --overlay-backdrop: rgba(10, 10, 10, 0.88);
-  --glass-fallback-bg: rgba(16, 16, 18, 0.96);
-  --glass-bg: rgba(16, 16, 18, 0.8);
-  --glass-border: rgba(255, 255, 255, 0.15);
-  --glass-highlight: rgba(255, 255, 255, 0.18);
-  --glass-shadow: 0 12px 30px rgba(0, 0, 0, 0.52);
+  --bg-canvas: #131319;
+  --bg-header: rgba(19, 19, 25, 0.78);
+  --bg-sidebar: #0e0e14;
+  --bg-surface: #1b1b21;
+  --bg-surface-hover: #2a2930;
+  --bg-control: #272730;
+  --bg-control-hover: #34343b;
+  --border-subtle: #2a2930;
+  --border-strong: #34343b;
+  --text-primary: #e4e1ea;
+  --text-secondary: #d4d1dc;
+  --text-muted: #acaab2;
+  --accent: #e11d48;
+  --accent-solid: #e11d48;
+  --accent-solid-hover: #be123c;
+  --accent-soft-bg: rgba(225, 29, 72, 0.16);
+  --accent-soft-border: rgba(225, 29, 72, 0.45);
+  --accent-soft-text: #ffb3b6;
+  --focus-ring: #e11d48;
+  --overlay-backdrop: rgba(10, 10, 14, 0.88);
+  --glass-fallback-bg: rgba(27, 27, 33, 0.94);
+  --glass-bg: rgba(27, 27, 33, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.54);
+}
+
+/* 10-foot Android TV / D-Pad focus highlight */
+a:focus-visible,
+button:focus-visible,
+[data-tv-focusable="true"]:focus-visible {
+  outline: 2.5px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.24), 0 0 20px rgba(225, 29, 72, 0.35);
+}
+
+@media (min-width: 1920px) {
+  body {
+    font-size: 1.125rem;
+  }
+  main {
+    max-width: 1760px;
+    padding: 2rem 3rem;
+  }
 }
 
 @layer utilities {

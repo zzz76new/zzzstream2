@@ -1,4 +1,4 @@
-export type MovieSource = 'kkphim' | 'nguonc';
+export type MovieSource = 'kkphim' | 'nguonc' | 'ophim';
 
 export interface UnifiedMovie {
   id: string;
