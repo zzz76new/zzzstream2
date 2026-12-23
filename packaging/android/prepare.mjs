@@ -1,4 +1,4 @@
-import { access, appendFile, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, appendFile, copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { releaseVersion } from '../release-version.mjs';
@@ -51,6 +51,37 @@ if (profile.includeBanner) {
   await copyFile(new URL('tv-banner.png', root), new URL('res/drawable-xhdpi/zzzstream_tv_banner.png', native));
   // Capacitor regenerates this file on every sync, including when switching back to mobile.
   await appendFile(new URL('android/app/capacitor.build.gradle', root), "\napply from: '../../tv/tv.gradle'\n");
+
+  // Remove legacy Capacitor default splash drawables and light base theme so no old splash can ever flash on TV.
+  const resDir = new URL('res/', native);
+  const resEntries = await readdir(resDir, { withFileTypes: true });
+  for (const entry of resEntries) {
+    if (entry.isDirectory() && entry.name.startsWith('drawable')) {
+      await rm(new URL(`${entry.name}/splash.png`, resDir), { force: true });
+    }
+  }
+  await writeFile(
+    new URL('res/values/styles.xml', native),
+    `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorBackground">#000000</item>
+        <item name="colorPrimary">#000000</item>
+        <item name="colorPrimaryDark">#000000</item>
+        <item name="colorAccent">#e50914</item>
+    </style>
+    <style name="AppTheme.NoActionBar" parent="AppTheme">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+    <style name="AppTheme.NoActionBarLaunch" parent="AppTheme">
+        <item name="android:windowBackground">#000000</item>
+    </style>
+</resources>
+`,
+    'utf8',
+  );
 }
 
 // Ensure FileProvider can expose downloaded update APKs from internal cacheDir/updates/.

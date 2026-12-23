@@ -3,6 +3,8 @@ package vn.zzzstream.app;
 import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -45,12 +47,16 @@ import org.json.JSONObject;
 
 public final class TvActivity extends MainActivity {
     private static final String SITE = "https://zzzstream.vercel.app";
+    private static final String PREFS = "zzz_tv_prefs";
+    private static final String KEY_UI_CACHE_VERSION = "ui_cache_version_code";
+
     private WebView web;
     private TvLaunchView intro;
-    private View skeleton;
     private View errorPanel;
     private long lastHomeBack = -1;
+    private long lastSeekDispatchMs;
     private boolean skipping;
+    private boolean homeReadySignaled;
     private String runtime;
     private boolean hasMessages;
 
@@ -105,9 +111,39 @@ public final class TvActivity extends MainActivity {
         return web != null && web.getUrl() != null && web.getUrl().startsWith(SITE + "/");
     }
 
+    /**
+     * Clears outdated WebView HTTP/UI cache when the APK version changes without touching
+     * cookies (login session) or WebStorage/localStorage (watch history).
+     */
+    @SuppressWarnings("deprecation")
+    private void clearStaleUiCacheOnUpgrade() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            int currentCode = info.versionCode;
+            SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+            int previousCode = prefs.getInt(KEY_UI_CACHE_VERSION, -1);
+            if (previousCode != currentCode) {
+                web.clearCache(true);
+                prefs.edit().putInt(KEY_UI_CACHE_VERSION, currentCode).apply();
+            }
+        } catch (Exception ignored) {
+            // Safe fallback if PackageManager lookup fails.
+        }
+    }
+
+    private void markHomeReady() {
+        if (homeReadySignaled) return;
+        homeReadySignaled = true;
+        if (intro != null) {
+            intro.onHomeReady();
+        }
+    }
+
     @Override protected void load() {
         web = findViewById(com.getcapacitor.android.R.id.webview);
         web.setBackgroundColor(TvLaunchView.CANVAS);
+        clearStaleUiCacheOnUpgrade();
+
         var origins = Collections.singleton(SITE);
         hasMessages = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER);
         if (hasMessages) {
@@ -117,6 +153,7 @@ public final class TvActivity extends MainActivity {
                     switch (message.getData()) {
                         case "awake" -> web.setKeepScreenOn(true);
                         case "sleep" -> web.setKeepScreenOn(false);
+                        case "home_ready" -> runOnUiThread(this::markHomeReady);
                         case "keyboard" -> getSystemService(InputMethodManager.class)
                             .showSoftInput(web, InputMethodManager.SHOW_IMPLICIT);
                         case "voice" -> startVoice();
@@ -138,15 +175,20 @@ public final class TvActivity extends MainActivity {
             }
 
             @Override public void onPageCommitVisible(WebView view, String url) {
-                ready();
+                injectFallback();
             }
 
             @Override public void onPageLoaded(WebView view) {
-                ready();
+                injectFallback();
+                if (!homeReadySignaled && web != null) {
+                    web.postDelayed(TvActivity.this::markHomeReady, 900);
+                }
             }
         });
         super.load();
-        web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+        WebSettings settings = web.getSettings();
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setOffscreenPreRaster(true);
         bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) offline(request.getUrl());
@@ -166,14 +208,9 @@ public final class TvActivity extends MainActivity {
         });
     }
 
-    private void ready() {
+    private void injectFallback() {
         if (!trusted() || errorPanel != null) return;
         web.evaluateJavascript("if (!window.ZzzTv) {" + runtime + "}", null);
-        if (skeleton != null) {
-            View loading = skeleton;
-            skeleton = null;
-            loading.animate().alpha(0).setDuration(180).withEndAction(() -> remove(loading)).start();
-        }
     }
 
     private void remove(View view) {
@@ -228,18 +265,19 @@ public final class TvActivity extends MainActivity {
         errorPanel = panel;
         overlay(panel);
         retry.requestFocus();
-        if (intro != null) intro.skip();
+        if (intro != null) intro.forceClose();
     }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         if (web == null) return;
         immersive();
-        skeleton = TvLaunchView.skeleton(this);
-        overlay(skeleton);
+        // Play the 3D intro whenever the activity is launched fresh (cold start or after Back exit),
+        // never when returning to an existing activity via Home/Recents.
         if (state == null) {
             intro = new TvLaunchView(this);
             overlay(intro);
+            if (homeReadySignaled) intro.onHomeReady();
         }
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
@@ -292,7 +330,7 @@ public final class TvActivity extends MainActivity {
         if (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER) {
             if (down && intro != null && intro.isAttachedToWindow()) {
                 skipping = true;
-                intro.skip();
+                intro.requestSkip();
             }
             if (skipping) {
                 if (!down) skipping = false;
@@ -317,15 +355,42 @@ public final class TvActivity extends MainActivity {
         };
         if (action == null) return super.dispatchKeyEvent(event);
         if (down && (event.getRepeatCount() == 0 || action.equals("forward") || action.equals("rewind"))) {
-            if (action.equals("voice")) startVoice();
-            else send("remote", JSONObject.quote(action) + "," + event.getRepeatCount());
+            if (action.equals("voice")) {
+                startVoice();
+            } else if ((action.equals("forward") || action.equals("rewind")) && event.getRepeatCount() > 0) {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastSeekDispatchMs >= 120) {
+                    lastSeekDispatchMs = now;
+                    send("remote", JSONObject.quote(action) + "," + event.getRepeatCount());
+                }
+            } else {
+                if (action.equals("forward") || action.equals("rewind")) {
+                    lastSeekDispatchMs = SystemClock.uptimeMillis();
+                }
+                send("remote", JSONObject.quote(action) + "," + event.getRepeatCount());
+            }
         }
         return true;
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (web != null && level >= TRIM_MEMORY_RUNNING_LOW) {
+            web.freeMemory();
+        }
     }
 
     @Override public void onPause() {
         if (web != null) web.setKeepScreenOn(false);
         send("pause", "0");
         super.onPause();
+    }
+
+    @Override public void onDestroy() {
+        if (intro != null) {
+            intro.forceClose();
+            intro = null;
+        }
+        super.onDestroy();
     }
 }

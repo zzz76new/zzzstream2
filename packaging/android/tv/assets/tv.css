@@ -1,9 +1,9 @@
 /* Loaded exclusively by TvActivity. TV-only pure red & black theme with zero neon/glow effects. */
 html[data-zzz-tv] {
   color-scheme: dark !important;
-  --tv-x: 5vw;
-  --tv-y: 5vh;
-  --rail: clamp(60px, 5.4vw, 180px);
+  --tv-x: 4vw;
+  --tv-y: 3.2vh;
+  --rail: clamp(58px, 5.2vw, 140px);
   --bg-canvas: #000000 !important;
   --bg-header: #0a0a0a !important;
   --bg-sidebar: #000000 !important;
@@ -40,31 +40,178 @@ html[data-zzz-tv] body {
 }
 /* Strip all neon glows, shadows, blurs, and heavy filters on TV for pure red/black & 60fps smoothness. */
 html[data-zzz-tv] * {
-  transition-property: opacity, transform !important;
-  transition-timing-function: ease-out !important;
-  transition-duration: 160ms !important;
   box-shadow: none !important;
   text-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+html[data-zzz-tv] .streamx-brand-x,
+html[data-zzz-tv] .streamx-intro .streamx-brand-x {
+  color: #e50914 !important;
+}
+html[data-zzz-tv] .streamx-intro {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+html[data-zzz-tv] .streamx-intro .streamx-brand-icon {
+  filter: none !important;
+}
+/* Force every remaining hardcoded pink/salmon/rose icon or accent (e.g. Continue Watching Play icon #ff817b, #e11d48, #fb2957) to pure red #e50914 */
+html[data-zzz-tv] .streamx-continue-row span svg,
+html[data-zzz-tv] .text-\[\#ff817b\] {
+  color: #e50914 !important;
+  fill: #e50914 !important;
+}
+html[data-zzz-tv] .zzz-orbit-glow {
+  display: none !important;
+}
+html[data-zzz-tv] .movie-card-3d:hover,
+html[data-zzz-tv] .movie-card-3d:focus-visible {
+  border-color: #e50914 !important;
+}
+html[data-zzz-tv] .zzz-c3d-card[data-front="true"] .zzz-c3d-card-clip {
+  border-color: #e50914 !important;
+}
+html[data-zzz-tv] .streamx-next-panel a,
+html[data-zzz-tv] .streamx-resume-panel button:not(.tv-resume) {
+  color: #e50914 !important;
+}
+html[data-zzz-tv] .streamx-player {
+  --player-accent: #e50914 !important;
+  background: #000000 !important;
+}
+html[data-zzz-tv] .streamx-player-video {
+  transform: none !important;
+  will-change: auto !important;
+}
+/* Clean transparent framing for secondary pills/badges/footer badge on TV */
+html[data-zzz-tv] .streamx-home-main section span.rounded-full.tabular-nums {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #a3a3a3 !important;
+}
+html[data-zzz-tv] .streamx-footer a[href="/"] {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+/* Scope transitions strictly to animated TV elements (and keep durations crisp on low-end OpenGL ES 2.0 GPUs). */
+html[data-zzz-tv] :is(
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  .movie-card-3d,
+  .movie-card-overlay,
+  .streamx-sidebar-link,
+  .streamx-sidebar-label,
+  .streamx-playback-heading,
+  .streamx-playback-controls,
+  .streamx-playback-center,
+  .streamx-seek-rail,
+  .streamx-seek-thumb,
+  .zzz-c3d-ring,
+  .zzz-c3d-card,
+  .zzz-c3d-card-dim,
+  .zzz-c3d-card-sheen,
+  .zzz-c3d-card-glow,
+  .zzz-c3d-dot-pill,
+  .zzz-hero-bg-layer,
+  .zzz-hero-scrim-poster
+) {
+  transition-property: opacity, transform !important;
+  transition-timing-function: ease-out !important;
+  transition-duration: 180ms !important;
+}
+html[data-zzz-tv] .zzz-c3d-ring,
+html[data-zzz-tv] .zzz-c3d-card {
+  transition-duration: 240ms !important;
+}
+html[data-zzz-tv] .zzz-hero-bg-layer,
+html[data-zzz-tv] .zzz-hero-scrim-poster {
+  transition-duration: 320ms !important;
+}
 html[data-zzz-tv] .liquid-glass {
   background: #0a0a0a !important;
   border-color: #262626 !important;
 }
-/* Crisp flat D-pad focus outline (zero neon glow) */
+/* Crisp flat D-pad focus outline (zero neon glow, zero focus box-shadow redraw cost) */
 html[data-zzz-tv] :is(a, button, input, select, textarea):focus,
 html[data-zzz-tv] .movie-card-3d:focus-visible {
   transform: scale(1.05) translateZ(0) !important;
   outline: max(3px, .16rem) solid #e50914 !important;
   outline-offset: .12rem !important;
-  box-shadow: 0 0 0 .08rem #000000 !important;
   z-index: 6;
 }
+html[data-zzz-tv] .movie-card-3d:focus-visible {
+  will-change: transform;
+}
 /* High-contrast white outline on solid red buttons & active nav links so focus is unmistakable */
-html[data-zzz-tv] :is(.tv-resume, [aria-current="page"], .streamx-resume-panel .tv-resume):focus,
-html[data-zzz-tv] .zzz-hero-meta a:first-child:focus {
-  outline-color: #ffffff !important;
+html[data-zzz-tv] :is(
+  .tv-resume,
+  .tv-retry,
+  [aria-current="page"],
+  .streamx-resume-panel .tv-resume,
+  .zzz-hero-meta a:first-child,
+  [data-zzz-update-modal] a
+):focus,
+html[data-zzz-tv][data-lite] :is(
+  .tv-resume,
+  .tv-retry,
+  [aria-current="page"],
+  .streamx-resume-panel .tv-resume,
+  .zzz-hero-meta a:first-child,
+  [data-zzz-update-modal] a
+):focus {
+  outline: max(3px, .18rem) solid #ffffff !important;
+  outline-offset: .14rem !important;
+}
+/* Replace non-red/black UI utility colors with black/grey/white or red without matching Tailwind variant prefixes (never touches artwork <img>). */
+html[data-zzz-tv] .text-emerald-300,
+html[data-zzz-tv] .text-emerald-400,
+html[data-zzz-tv] .text-cyan-300,
+html[data-zzz-tv] .text-cyan-400,
+html[data-zzz-tv] .text-sky-300,
+html[data-zzz-tv] .text-blue-400,
+html[data-zzz-tv] .text-indigo-600,
+html[data-zzz-tv] .text-purple-400,
+html[data-zzz-tv] .text-violet-400,
+html[data-zzz-tv] .text-pink-400,
+html[data-zzz-tv] .text-amber-400,
+html[data-zzz-tv] .text-yellow-400 {
+  color: #e5e5e5 !important;
+}
+html[data-zzz-tv] .bg-emerald-500\/15,
+html[data-zzz-tv] .bg-cyan-500\/15,
+html[data-zzz-tv] .bg-blue-500\/15,
+html[data-zzz-tv] .bg-purple-500\/15,
+html[data-zzz-tv] .bg-pink-500\/15,
+html[data-zzz-tv] .bg-amber-500\/15 {
+  background-color: #141414 !important;
+}
+html[data-zzz-tv] .border-emerald-400\/35,
+html[data-zzz-tv] .border-cyan-400\/35,
+html[data-zzz-tv] .border-blue-400\/35,
+html[data-zzz-tv] .border-purple-400\/35,
+html[data-zzz-tv] .border-pink-400\/35,
+html[data-zzz-tv] .border-amber-400\/35 {
+  border-color: #333333 !important;
+}
+/* Keep inactive sidebar icons crisp light grey; active link stays solid red with white icon. */
+html[data-zzz-tv] .streamx-sidebar-link:not([aria-current="page"]) {
+  color: #d4d4d4 !important;
+}
+html[data-zzz-tv] .streamx-sidebar-link:not([aria-current="page"]) svg {
+  color: #d4d4d4 !important;
+}
+/* Keep section "Xem tất cả >" and other standalone accent labels crisp red (not pink). */
+html[data-zzz-tv] main section a[href="/dang-xem"] {
+  color: #e50914 !important;
+}
+/* Always remove the light/dark theme toggle on TV so the app stays pure black & red. */
+html[data-zzz-tv] .streamx-navbar button[aria-label*="Chế độ" i],
+html[data-zzz-tv] .streamx-navbar button[title*="Chế độ" i] {
+  display: none !important;
 }
 html[data-zzz-tv] :is(a,button,input,select,textarea) { scroll-margin: .8rem; }
 html[data-zzz-tv] .streamx-shell {
@@ -75,10 +222,52 @@ html[data-zzz-tv] .streamx-shell {
 html[data-zzz-tv] .streamx-shell main { max-width: 100% !important; }
 html[data-zzz-tv] .streamx-navbar {
   top: var(--tv-y);
-  padding: .42rem 1.8rem !important;
+  padding: .35rem 1.4rem !important;
   background: #000000 !important;
   border-bottom: 1px solid #1f1f1f !important;
   z-index: 32;
+}
+/* Collapse the top search bar outside /tim-kiem so only the sidebar Search item shows, while keeping Voice search accessible without overlapping scrolled content. */
+html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar {
+  position: relative !important;
+  top: 0 !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  padding: 0 1.2rem .15rem !important;
+  background: #000000 !important;
+  border: 0 !important;
+  z-index: 32 !important;
+}
+html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar::before,
+html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar-brand-desktop,
+html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar form[role=search] {
+  display: none !important;
+}
+html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar-inner {
+  display: flex !important;
+  justify-content: flex-end !important;
+  width: auto !important;
+  gap: 0 !important;
+}
+html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar .max-w-xl {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-zzz-tv] .streamx-navbar .tv-donate {
+  display: inline-block;
+  background: transparent !important;
+  border: 0 !important;
+  padding: .25rem .4rem !important;
+  color: #b3b3b3 !important;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-size: .78rem !important;
+  font-weight: 400 !important;
+  letter-spacing: .04em !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 html[data-zzz-tv] .streamx-navbar::before {
   content: "";
@@ -93,8 +282,8 @@ html[data-zzz-tv] .tv-voice, html[data-zzz-tv] .tv-retry, html[data-zzz-tv] .tv-
   color: #ffffff;
   border: 1px solid #333333;
   border-radius: .65rem;
-  padding: .5rem .85rem;
-  font-size: .95rem;
+  padding: .45rem .8rem;
+  font-size: .9rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -118,6 +307,7 @@ html[data-zzz-tv] .streamx-sidebar {
   background: #000000 !important;
   border-right: 1px solid #1f1f1f !important;
   overflow: hidden auto;
+  contain: layout style;
   z-index: 50;
 }
 html[data-zzz-tv] .streamx-sidebar-nav { gap: .7vh !important; }
@@ -140,71 +330,177 @@ html[data-zzz-tv] .streamx-sidebar:focus-within { width: 13rem !important; paddi
 html[data-zzz-tv] .streamx-sidebar:focus-within .streamx-sidebar-label { opacity: 1; transform: none; }
 html[data-zzz-tv] .streamx-sidebar:focus-within .streamx-sidebar-logo-full { display: inline-flex !important; }
 html[data-zzz-tv] .streamx-sidebar:focus-within .streamx-sidebar-logo-compact { display: none !important; }
-html[data-zzz-tv] .streamx-home-main { padding: .6rem 1.6rem 1rem !important; }
+html[data-zzz-tv] .streamx-home-main {
+  padding: .35rem 1.2rem 1rem !important;
+  gap: .65rem !important;
+}
 html[data-zzz-tv] .streamx-home-main :is(.streamx-tv-grid,.streamx-continue-row) {
   max-width: 100%;
   margin-inline: 0 !important;
-  padding: 1.1rem .9rem !important;
-  gap: 1.2rem !important;
+  padding: .5rem .5rem .8rem !important;
+  gap: .9rem !important;
   scroll-snap-type: none !important;
+  overscroll-behavior-x: contain;
 }
 html[data-zzz-tv] .streamx-home-main :is(.streamx-tv-grid,.streamx-continue-row) > * {
-  flex-basis: calc((100% - 4.8rem) / 5) !important;
+  flex-basis: calc((100% - 3.6rem) / 5) !important;
+}
+html[data-zzz-tv] .streamx-home-main .movie-card-3d > div:first-child {
+  aspect-ratio: 3 / 4 !important;
+  background-color: #0a0a0a !important;
+}
+html[data-zzz-tv] .streamx-home-main .movie-card-3d > div:last-child {
+  padding: .32rem .48rem !important;
+}
+html[data-zzz-tv] .streamx-home-main section h2 {
+  font-size: 1rem !important;
+  color: #ffffff !important;
+}
+html[data-zzz-tv] .streamx-home-main section span.bg-\[var\(--accent\)\] {
+  background-color: #e50914 !important;
 }
 html[data-zzz-tv] .movie-card-3d {
   background: #0a0a0a !important;
   border-color: #1f1f1f !important;
+  contain: layout style;
 }
-html[data-zzz-tv] .movie-card-3d h3 { font-size: 1rem; color: #ffffff !important; }
-html[data-zzz-tv] .movie-card-3d p { font-size: .85rem; color: #a3a3a3 !important; }
-/* Hero Banner & 3D Carousel — Pure Red & Black, Zero Neon */
+html[data-zzz-tv] .movie-card-3d h3 { font-size: .88rem; line-height: 1.2; color: #ffffff !important; }
+html[data-zzz-tv] .movie-card-3d p { font-size: .74rem; color: #a3a3a3 !important; }
+/* Hero Banner & 3D Carousel — Pure Red & Black, 45-50% height, carousel anchored bottom-right */
 html[data-zzz-tv] .zzz-hero-spotlight {
   background: #000000 !important;
   border-color: #1f1f1f !important;
+  border-radius: 14px !important;
 }
-html[data-zzz-tv] .zzz-hero-content,
-html[data-zzz-tv] .zzz-hero-frame { max-height: none !important; min-height: 29vh !important; }
-html[data-zzz-tv] .zzz-hero-content { max-width: 72%; }
+html[data-zzz-tv] .zzz-hero-frame,
+html[data-zzz-tv] .zzz-hero-content {
+  min-height: clamp(205px, 43.5vh, 470px) !important;
+  max-height: clamp(210px, 46vh, 495px) !important;
+}
+html[data-zzz-tv] .zzz-hero-content {
+  max-width: 100% !important;
+  padding: .85rem 1.25rem .75rem !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  gap: 1rem !important;
+}
 html[data-zzz-tv] .zzz-hero-content:has(.zzz-c3d-column) { max-width: 100% !important; }
-html[data-zzz-tv] .zzz-hero-content:has(.zzz-c3d-column) .zzz-hero-meta { max-width: 50% !important; }
-html[data-zzz-tv] .zzz-hero-scrim-ltr {
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.88) 26%, rgba(0, 0, 0, 0.56) 46%, rgba(0, 0, 0, 0.14) 68%, rgba(0, 0, 0, 0.04) 100%) !important;
+html[data-zzz-tv] .zzz-hero-content:has(.zzz-c3d-column) .zzz-hero-meta,
+html[data-zzz-tv] .zzz-hero-meta {
+  order: 1 !important;
+  width: 55% !important;
+  max-width: 55% !important;
+  min-width: 0 !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  gap: .36rem !important;
 }
-html[data-zzz-tv] .zzz-hero-scrim-poster {
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.99) 0%, rgba(0, 0, 0, 0.97) 33%, rgba(0, 0, 0, 0.86) 43%, rgba(0, 0, 0, 0.26) 56%, transparent 70%) !important;
+html[data-zzz-tv] .zzz-hero-meta > div:first-child {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: .35rem !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
 }
-html[data-zzz-tv] .zzz-hero-scrim-bottom {
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.35) 30%, transparent 62%) !important;
+html[data-zzz-tv] .zzz-hero-meta > div:first-child span {
+  font-size: .64rem !important;
+  padding: .15rem .42rem !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
 }
-html[data-zzz-tv] .zzz-hero-meta span {
-  filter: none !important;
+html[data-zzz-tv] .zzz-hero-meta > div:first-child span:first-child {
+  background: #e50914 !important;
+  border-color: #e50914 !important;
+  color: #ffffff !important;
 }
 html[data-zzz-tv] .zzz-hero-meta > div:first-child span:not(:first-child) {
-  background: #0a0a0a !important;
-  border-color: #333333 !important;
+  background: rgba(0, 0, 0, 0.42) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #e5e5e5 !important;
+}
+html[data-zzz-tv] .zzz-hero-title {
+  font-size: clamp(1.18rem, 2.2vw, 2.15rem) !important;
+  line-height: 1.15 !important;
   color: #ffffff !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  max-width: 100% !important;
+  filter: none !important;
+}
+html[data-zzz-tv] .zzz-hero-meta p {
+  font-size: .78rem !important;
+  color: #d4d4d4 !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  filter: none !important;
+}
+html[data-zzz-tv] .zzz-hero-meta > div:last-child {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: .55rem !important;
+  padding-top: .2rem !important;
+}
+html[data-zzz-tv] .zzz-hero-meta > div:last-child a {
+  min-height: 2.35rem !important;
+  padding: .4rem .95rem !important;
+  font-size: .82rem !important;
+  white-space: nowrap !important;
 }
 html[data-zzz-tv] .zzz-hero-meta a:first-child {
   background: #e50914 !important;
   border-color: #e50914 !important;
   color: #ffffff !important;
 }
-html[data-zzz-tv] .zzz-hero-title,
-html[data-zzz-tv] .zzz-hero-meta p {
+html[data-zzz-tv] .zzz-hero-meta a:nth-child(2) {
+  background: rgba(0, 0, 0, 0.42) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+/* Darker left-to-right gradient behind title for crisp legibility */
+html[data-zzz-tv] .zzz-hero-scrim-ltr {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.99) 0%, rgba(0, 0, 0, 0.96) 32%, rgba(0, 0, 0, 0.84) 48%, rgba(0, 0, 0, 0.34) 66%, rgba(0, 0, 0, 0.06) 84%, transparent 100%) !important;
+}
+html[data-zzz-tv] .zzz-hero-scrim-poster {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.98) 38%, rgba(0, 0, 0, 0.88) 50%, rgba(0, 0, 0, 0.3) 66%, transparent 82%) !important;
+}
+html[data-zzz-tv] .zzz-hero-scrim-bottom {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.42) 32%, transparent 65%) !important;
+}
+html[data-zzz-tv] .zzz-hero-meta span {
   filter: none !important;
 }
 html[data-zzz-tv] .zzz-c3d-column {
-  --c3d-card-w: clamp(132px, 12vw, 210px);
-  --c3d-card-h: clamp(75px, 6.8vw, 120px);
-  --c3d-radius: clamp(128px, 11.6vw, 206px);
-  --c3d-stage-h: clamp(126px, 19vh, 190px);
-  width: 48% !important;
-  flex-shrink: 0;
+  --c3d-card-w: clamp(104px, 10.6vw, 174px);
+  --c3d-card-h: clamp(58px, 6vw, 98px);
+  --c3d-radius: clamp(98px, 9.8vw, 160px);
+  --c3d-stage-h: clamp(80px, 15vh, 136px);
+  order: 2 !important;
+  width: 42% !important;
+  max-width: 42% !important;
+  min-width: 0 !important;
+  align-self: flex-end !important;
+  justify-content: flex-end !important;
+  margin-left: auto !important;
+  overflow: hidden !important;
+  flex-shrink: 0 !important;
 }
-html[data-zzz-tv] .zzz-c3d-floor-glow { display: none !important; }
+html[data-zzz-tv] .zzz-c3d-floor-glow,
+html[data-zzz-tv] .zzz-c3d-card-sheen { display: none !important; }
 html[data-zzz-tv] .zzz-c3d-card-clip {
   background: #000000 !important;
-  border-color: #262626 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 html[data-zzz-tv] .zzz-c3d-card-dim { background: #000000 !important; }
 html[data-zzz-tv] .zzz-c3d-card-glow {
@@ -213,49 +509,92 @@ html[data-zzz-tv] .zzz-c3d-card-glow {
 }
 html[data-zzz-tv] .zzz-c3d-card:focus .zzz-c3d-card-glow,
 html[data-zzz-tv] .zzz-c3d-card:focus-visible .zzz-c3d-card-glow {
-  border-color: #e50914 !important;
+  border-color: #ffffff !important;
 }
 html[data-zzz-tv] .zzz-c3d-controls {
   gap: .15rem;
   padding: 0 .2rem;
-  margin-top: .2rem;
-  background: #000000 !important;
-  border-color: #262626 !important;
+  margin-top: .15rem;
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }
-html[data-zzz-tv] .zzz-c3d-arrow { width: 2.2rem !important; height: 2.2rem !important; }
+html[data-zzz-tv] .zzz-c3d-arrow { width: 1.95rem !important; height: 1.95rem !important; color: #ffffff !important; }
 html[data-zzz-tv] .zzz-c3d-arrow::before {
-  width: 1.7rem !important;
-  height: 1.7rem !important;
-  background: #0a0a0a !important;
-  border-color: #333333 !important;
+  width: 1.5rem !important;
+  height: 1.5rem !important;
+  background: rgba(0, 0, 0, 0.42) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
 }
-html[data-zzz-tv] .zzz-c3d-arrow:hover::before {
+html[data-zzz-tv] .zzz-c3d-arrow:hover::before,
+html[data-zzz-tv] .zzz-c3d-arrow:focus::before {
   background: #e50914 !important;
   border-color: #e50914 !important;
 }
-html[data-zzz-tv] .zzz-c3d-dot { min-width: 1.25rem !important; height: 2rem !important; }
+html[data-zzz-tv] .zzz-c3d-dot { min-width: 1.15rem !important; height: 1.75rem !important; }
 html[data-zzz-tv] .zzz-c3d-dot-pill { background: #404040 !important; }
 html[data-zzz-tv] .zzz-c3d-dot[aria-selected="true"] .zzz-c3d-dot-pill { background: #e50914 !important; }
 html[data-zzz-tv] .streamx-home-main .movie-card-3d img { transition: opacity 220ms ease-out !important; }
 html[data-zzz-tv] :is(.streamx-settings-panel,.streamx-resume-panel,.streamx-next-panel,.streamx-search-suggestions) {
   animation: tv-popup 160ms ease-out;
-  background: #0a0a0a !important;
-  border-color: #262626 !important;
+  background: rgba(0, 0, 0, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 @keyframes tv-popup {
   from { opacity: 0; transform: translateY(.5rem); }
   to { opacity: 1; transform: none; }
 }
-html[data-zzz-tv][data-opening] .streamx-shell { opacity: .15; }
-html[data-zzz-tv][data-opening]::after {
-  content: "Đang tải video";
+@keyframes tv-spin {
+  to { transform: rotate(360deg); }
+}
+/* Replace legacy 12-card grey web skeleton (app/loading.tsx) on TV with pure black + red spinner */
+html[data-zzz-tv] main[aria-busy="true"] {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 150 !important;
+  background: #000000 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  max-width: none !important;
+}
+html[data-zzz-tv] main[aria-busy="true"] > * {
+  display: none !important;
+}
+html[data-zzz-tv] main[aria-busy="true"]::after {
+  content: "";
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 3px solid rgba(255, 255, 255, 0.14);
+  border-top-color: #e50914;
+  border-radius: 50%;
+  animation: tv-spin 700ms linear infinite;
+}
+/* Starting a video: pure black screen with red loading indicator -> current player (zero legacy UI flash) */
+html[data-zzz-tv][data-video-loading]::before,
+html[data-zzz-tv][data-opening]::before {
+  content: "";
   position: fixed;
   inset: 0;
-  display: grid;
-  place-items: center;
-  color: #ffffff;
   background: #000000;
-  z-index: 100;
+  z-index: 199;
+}
+html[data-zzz-tv][data-video-loading]::after,
+html[data-zzz-tv][data-opening]::after {
+  content: "";
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border: 3px solid rgba(255, 255, 255, 0.14);
+  border-top-color: #e50914;
+  border-radius: 50%;
+  z-index: 200;
+  animation: tv-spin 700ms linear infinite;
 }
 html[data-zzz-tv][data-cinema] { overflow: hidden !important; }
 html[data-zzz-tv][data-cinema] :is(.streamx-sidebar,.streamx-navbar,.streamx-watch-header,.streamx-footer) { display: none !important; }
@@ -300,13 +639,18 @@ html[data-zzz-tv] .streamx-player .streamx-seek:focus-within .streamx-seek-rail 
 }
 html[data-zzz-tv] .streamx-player[data-tv-controls="on"] :is(.streamx-playback-heading,.streamx-playback-controls,.streamx-playback-heading a) {
   opacity: 1 !important;
+  visibility: visible !important;
   transform: none !important;
   pointer-events: auto !important;
 }
-html[data-zzz-tv] .streamx-player[data-tv-controls="off"] :is(.streamx-playback-heading,.streamx-playback-controls) {
+html[data-zzz-tv] .streamx-player[data-tv-controls="off"] :is(.streamx-playback-heading,.streamx-playback-controls,.streamx-playback-center) {
   opacity: 0 !important;
+  visibility: hidden !important;
   transform: translateY(.4rem) !important;
   pointer-events: none !important;
+}
+html[data-zzz-tv] .streamx-player[data-tv-controls="off"] :is(.streamx-seek-rail,.streamx-seek-thumb) {
+  transition: none !important;
 }
 html[data-zzz-tv][data-cinema] .streamx-episodes,
 html[data-zzz-tv][data-cinema] .streamx-watch-support { display: none; }
@@ -348,15 +692,31 @@ html[data-zzz-tv] .streamx-player :is(.streamx-next-panel,.streamx-resume-panel)
 html[data-zzz-tv] .streamx-home-main .movie-card-3d span { font-size: .78rem; }
 html[data-zzz-tv] .streamx-shell .streamx-tv-grid .movie-card-3d { scroll-margin-block: 1.1rem; }
 html[data-zzz-tv] .streamx-footer {
-  background: #000000 !important;
-  border-color: #1f1f1f !important;
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 html[data-zzz-tv] [data-zzz-update-modal] > div {
   background: #0a0a0a !important;
   border-color: #e50914 !important;
 }
 html[data-zzz-tv][data-lite] * { filter: none !important; }
+html[data-zzz-tv][data-lite] :is(a, button, input, select, textarea, .movie-card-3d, .streamx-sidebar-link) {
+  transition-duration: 110ms !important;
+}
+html[data-zzz-tv][data-lite] .zzz-c3d-card:not([data-front="true"]),
+html[data-zzz-tv][data-lite] .zzz-hero-bg-layer:not(.is-active),
+html[data-zzz-tv][data-lite] .zzz-hero-bg-layer:not(.is-active) .zzz-hero-bg-media {
+  will-change: auto !important;
+}
 html[data-zzz-tv][data-lite] :is(a,button,input,select):focus { outline-color: #e50914 !important; }
+html[data-zzz-tv][data-lite] :is(
+  .tv-resume,
+  .tv-retry,
+  [aria-current="page"],
+  .streamx-resume-panel .tv-resume,
+  .zzz-hero-meta a:first-child,
+  [data-zzz-update-modal] a
+):focus { outline-color: #ffffff !important; }
 @media (prefers-reduced-motion: reduce) {
   html[data-zzz-tv] * { animation: none !important; transition: none !important; }
 }

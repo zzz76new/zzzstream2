@@ -1,102 +1,226 @@
 package vn.zzzstream.app;
 
 import android.content.Context;
-import android.graphics.Canvas;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.Typeface;
+import android.graphics.Matrix;
+import android.graphics.SurfaceTexture;
+import android.media.MediaPlayer;
 import android.view.Gravity;
+import android.view.Surface;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
-import android.widget.TextView;
+import android.widget.ProgressBar;
 
-final class TvLaunchView extends FrameLayout {
-    static final int CANVAS = 0xff000000;
-    private final Runnable dismiss = this::skip;
+/**
+ * Cold-start 3D logo intro backed by a pre-rendered 720p H.264 video (R.raw.tv_intro)
+ * rendered directly from the existing app logo. Keeps the home screen hidden underneath
+ * until both the intro finishes (or user presses OK once ready) and the home UI is ready.
+ */
+final class TvLaunchView extends FrameLayout implements TextureView.SurfaceTextureListener {
+    static final int CANVAS = Color.BLACK;
+    private static final long MAX_TOTAL_WAIT_MS = 7000L;
+    private static final long PREPARE_FALLBACK_MS = 5200L;
+    private static final long PLAYBACK_FALLBACK_MS = 3200L;
+
+    private final TextureView textureView;
+    private final ProgressBar waitSpinner;
+    private MediaPlayer mediaPlayer;
+    private Surface surface;
+    private boolean videoDone;
+    private boolean homeReady;
+    private boolean skipRequested;
     private boolean closing;
+
+    private final Runnable videoFallback = () -> {
+        videoDone = true;
+        tryFinish();
+    };
+
+    private final Runnable hardTimeout = () -> {
+        videoDone = true;
+        homeReady = true;
+        tryFinish();
+    };
 
     TvLaunchView(Context context) {
         super(context);
         setBackgroundColor(CANVAS);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        int size = Math.round(getResources().getDisplayMetrics().heightPixels * 0.24f);
-        View moon = new View(context) {
-            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Path shape = new Path();
 
-            @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-                float r = w / 2f;
-                paint.setColor(0xffe50914);
-                shape.reset();
-                shape.addCircle(r, r, r, Path.Direction.CW);
-                Path cutout = new Path();
-                cutout.addCircle(r * 1.38f, r * 0.62f, r * 0.88f, Path.Direction.CW);
-                shape.op(cutout, Path.Op.DIFFERENCE);
-            }
+        textureView = new TextureView(context);
+        textureView.setOpaque(true);
+        textureView.setSurfaceTextureListener(this);
+        addView(textureView, new LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
 
-            @Override protected void onDraw(Canvas canvas) {
-                canvas.drawPath(shape, paint);
-            }
-        };
-        addView(moon, new LayoutParams(size, size, Gravity.CENTER));
-        moon.setAlpha(0);
-        moon.setScaleX(0.76f);
-        moon.setScaleY(0.76f);
-        moon.animate().alpha(1).scaleX(1).scaleY(1).setDuration(300)
-            .setInterpolator(new DecelerateInterpolator()).start();
-
-        for (int index = 0; index < 3; index++) {
-            TextView z = new TextView(context);
-            z.setText("Z");
-            z.setTypeface(Typeface.DEFAULT_BOLD);
-            z.setTextColor(Color.WHITE);
-            z.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * (0.17f + 0.04f * index));
-            z.setGravity(Gravity.CENTER);
-            addView(z, new LayoutParams(size / 3, size / 3, Gravity.CENTER));
-            z.setTranslationX(size * (0.02f + index * 0.19f));
-            float y = size * (0.04f - index * 0.19f);
-            z.setTranslationY(y + size * 0.13f);
-            z.setAlpha(0);
-            z.animate().translationY(y).alpha(1).setDuration(300).setStartDelay(275 + index * 235L)
-                .setInterpolator(new DecelerateInterpolator()).start();
+        // Red loading indicator shown only if the network takes longer than the 2.6s intro
+        waitSpinner = new ProgressBar(context);
+        waitSpinner.setIndeterminate(true);
+        if (waitSpinner.getIndeterminateDrawable() != null) {
+            waitSpinner.getIndeterminateDrawable().setColorFilter(
+                0xffe50914, android.graphics.PorterDuff.Mode.SRC_IN);
         }
-        postDelayed(dismiss, 1940);
+        waitSpinner.setVisibility(GONE);
+        int spinnerSize = Math.round(44 * getResources().getDisplayMetrics().density);
+        LayoutParams spinnerLp = new LayoutParams(spinnerSize, spinnerSize, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        spinnerLp.bottomMargin = Math.round(44 * getResources().getDisplayMetrics().density);
+        addView(waitSpinner, spinnerLp);
+
+        postDelayed(videoFallback, PREPARE_FALLBACK_MS);
+        postDelayed(hardTimeout, MAX_TOTAL_WAIT_MS);
     }
 
-    void skip() {
+    void onHomeReady() {
+        homeReady = true;
+        if (videoDone || skipRequested) {
+            tryFinish();
+        }
+    }
+
+    /** Pressing OK skips the intro immediately once the home screen is ready. */
+    void requestSkip() {
+        skipRequested = true;
+        if (homeReady) {
+            tryFinish();
+        }
+    }
+
+    void forceClose() {
+        videoDone = true;
+        homeReady = true;
+        tryFinish();
+    }
+
+    private void tryFinish() {
         if (closing) return;
+        if (!homeReady) {
+            if (videoDone && waitSpinner.getVisibility() != VISIBLE) {
+                waitSpinner.setVisibility(VISIBLE);
+            }
+            return;
+        }
         closing = true;
-        removeCallbacks(dismiss);
-        animate().alpha(0).setDuration(220).setInterpolator(new DecelerateInterpolator())
+        removeCallbacks(videoFallback);
+        removeCallbacks(hardTimeout);
+        waitSpinner.setVisibility(GONE);
+        animate().alpha(0f).setDuration(240).setInterpolator(new DecelerateInterpolator())
             .withEndAction(() -> {
+                releasePlayer();
+                setVisibility(GONE);
                 if (getParent() instanceof ViewGroup parent) parent.removeView(this);
             }).start();
     }
 
-    @Override protected void onDetachedFromWindow() {
-        removeCallbacks(dismiss);
-        for (int index = 0; index < getChildCount(); index++) getChildAt(index).animate().cancel();
-        super.onDetachedFromWindow();
+    private void applyAspectFit(int viewW, int viewH, int videoW, int videoH) {
+        if (viewW <= 0 || viewH <= 0 || videoW <= 0 || videoH <= 0) return;
+        float viewRatio = (float) viewW / viewH;
+        float videoRatio = (float) videoW / videoH;
+        float scaleX = 1f;
+        float scaleY = 1f;
+        if (videoRatio > viewRatio) {
+            scaleY = viewRatio / videoRatio;
+        } else {
+            scaleX = videoRatio / viewRatio;
+        }
+        Matrix matrix = new Matrix();
+        matrix.setScale(scaleX, scaleY, viewW / 2f, viewH / 2f);
+        textureView.setTransform(matrix);
     }
 
-    static View skeleton(Context context) {
-        return new View(context) {
-            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-            @Override protected void onDraw(Canvas canvas) {
-                canvas.drawColor(CANVAS);
-                float w = getWidth(), h = getHeight();
-                paint.setColor(0xff1a1a1a);
-                canvas.drawRoundRect(w * .12f, h * .08f, w * .55f, h * .15f, 20, 20, paint);
-                canvas.drawRoundRect(w * .12f, h * .2f, w * .94f, h * .51f, 20, 20, paint);
-                for (int i = 0; i < 5; i++) {
-                    float x = w * (.12f + .166f * i);
-                    canvas.drawRoundRect(x, h * .56f, x + w * .15f, h * .94f, 14, 14, paint);
-                }
+    @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int width, int height) {
+        if (closing || videoDone) return;
+        releasePlayer();
+        surface = new Surface(st);
+        MediaPlayer mp = new MediaPlayer();
+        mediaPlayer = mp;
+        try (AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.tv_intro)) {
+            if (afd == null) {
+                videoDone = true;
+                tryFinish();
+                return;
             }
-        };
+            mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            mp.setSurface(surface);
+            mp.setVolume(1.0f, 1.0f);
+            mp.setLooping(false);
+            mp.setOnVideoSizeChangedListener((player, vw, vh) -> applyAspectFit(width, height, vw, vh));
+            mp.setOnPreparedListener(player -> {
+                if (closing) {
+                    releasePlayer();
+                    return;
+                }
+                applyAspectFit(textureView.getWidth(), textureView.getHeight(),
+                    player.getVideoWidth(), player.getVideoHeight());
+                removeCallbacks(videoFallback);
+                postDelayed(videoFallback, PLAYBACK_FALLBACK_MS);
+                player.start();
+            });
+            mp.setOnCompletionListener(player -> {
+                videoDone = true;
+                tryFinish();
+            });
+            mp.setOnErrorListener((player, what, extra) -> {
+                videoDone = true;
+                tryFinish();
+                return true;
+            });
+            mp.prepareAsync();
+        } catch (Exception ignored) {
+            videoDone = true;
+            tryFinish();
+        }
+    }
+
+    @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int width, int height) {
+        if (mediaPlayer != null) {
+            applyAspectFit(width, height, mediaPlayer.getVideoWidth(), mediaPlayer.getVideoHeight());
+        }
+    }
+
+    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) {
+        releasePlayer();
+        return true;
+    }
+
+    @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {
+        // No per-frame work on UI thread.
+    }
+
+    private void releasePlayer() {
+        MediaPlayer mp = mediaPlayer;
+        mediaPlayer = null;
+        if (mp != null) {
+            try {
+                if (mp.isPlaying()) mp.stop();
+            } catch (IllegalStateException ignored) {
+                // Already stopped or released.
+            }
+            try {
+                mp.release();
+            } catch (Exception ignored) {
+                // Best-effort cleanup.
+            }
+        }
+        Surface s = surface;
+        surface = null;
+        if (s != null) {
+            try {
+                s.release();
+            } catch (Exception ignored) {
+                // Best-effort cleanup.
+            }
+        }
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        removeCallbacks(videoFallback);
+        removeCallbacks(hardTimeout);
+        animate().cancel();
+        releasePlayer();
+        super.onDetachedFromWindow();
     }
 }
