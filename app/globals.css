@@ -162,13 +162,7 @@ button:focus-visible,
 }
 
 .zzz-orbit-glow {
-  position: absolute;
-  bottom: 4px;
-  width: 78%;
-  height: 26px;
-  border-radius: 9999px;
-  background: radial-gradient(ellipse at center, rgba(229, 9, 20, 0.28) 0%, rgba(229, 9, 20, 0.05) 52%, transparent 78%);
-  pointer-events: none;
+  display: none;
 }
 
 .zzz-orbit-ring {
@@ -196,20 +190,20 @@ button:focus-visible,
   inset: 0;
   overflow: hidden;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: #14141c;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  border: 0;
+  background: transparent;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.52);
   transform: rotateY(var(--orbit-angle)) translateZ(var(--orbit-radius));
   backface-visibility: visible;
   cursor: pointer;
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition: box-shadow 180ms ease;
 }
 
 .zzz-orbit-card:hover,
 .zzz-orbit-card:focus-visible,
 .zzz-orbit-card.is-active {
-  border-color: #e50914;
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(229, 9, 20, 0.45) inset;
+  border-color: transparent;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.62);
 }
 
 .zzz-orbit-card-sheen {
@@ -763,33 +757,6 @@ html.is-tv .zzz-fade-up {
   opacity: 0;
   transform: scaleX(0);
   will-change: transform, opacity;
-}
-
-.zzz-i4d-sound-hint {
-  position: absolute;
-  bottom: max(1.5rem, env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 44px;
-  padding: 0.45rem 0.9rem;
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  z-index: 4;
-}
-
-.zzz-i4d-sound-hint:hover,
-.zzz-i4d-sound-hint:focus-visible {
-  color: #ffffff;
-  outline: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -202,18 +202,7 @@ const SCOPED_HERO_STYLES = `
 }
 
 .zzz-c3d-floor-glow {
-  position: absolute;
-  bottom: 4px;
-  width: 72%;
-  height: 28px;
-  border-radius: 9999px;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(229, 9, 20, 0.3) 0%,
-    rgba(229, 9, 20, 0.06) 52%,
-    transparent 76%
-  );
-  pointer-events: none;
+  display: none;
 }
 
 .zzz-c3d-ring {
@@ -268,9 +257,9 @@ const SCOPED_HERO_STYLES = `
   inset: 0;
   overflow: hidden;
   border-radius: 14px;
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
-  background: #0b0b0d;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.56);
+  border: 0;
+  background: transparent;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52);
 }
 
 .zzz-c3d-card-dim {
@@ -298,27 +287,25 @@ const SCOPED_HERO_STYLES = `
   pointer-events: none;
 }
 
-/* Red glowing border layer: static shadow, animates ONLY opacity for 60fps */
+/* Transparent border layer for active front card (keeps keyboard focus outline accessible) */
 .zzz-c3d-card-glow {
   position: absolute;
   inset: -1px;
   border-radius: 15px;
-  border: 2px solid #e50914;
-  box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.72),
-    0 0 18px rgba(229, 9, 20, 0.35);
+  border: 2px solid transparent;
+  box-shadow: none;
   opacity: 0;
   transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
 .zzz-c3d-card[data-front="true"] .zzz-c3d-card-glow {
-  opacity: 1;
+  opacity: 0;
 }
 
 .zzz-c3d-card:focus-visible .zzz-c3d-card-glow {
   opacity: 1;
-  border-color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.85);
 }
 
 /* Controls bar (arrows + dots) */
@@ -471,7 +458,7 @@ const SCOPED_HERO_STYLES = `
 }
 
 .zzz-hero-spotlight[data-low-end="true"] .zzz-c3d-card-glow {
-  box-shadow: 0 0 0 1px rgba(229, 9, 20, 0.6);
+  box-shadow: none;
 }
 
 .zzz-hero-spotlight[data-low-end="true"] .zzz-c3d-floor-glow {
