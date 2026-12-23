@@ -1,10 +1,21 @@
 'use client';
 
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import BrandLogo from './BrandLogo';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import icon from '@/app/icon.png';
 
-const introKey = 'streamx:brand-intro:v2';
+const INTRO_KEY = 'streamx:brand-intro:v4';
+const INTRO_DURATION_MS = 3450;
+const INTRO_AUDIO_VOLUME = 0.7;
+const DEPTH_LAYERS = [
+  { z: -18, opacity: 0.22 },
+  { z: -14, opacity: 0.32 },
+  { z: -10, opacity: 0.44 },
+  { z: -6, opacity: 0.58 },
+  { z: -3, opacity: 0.72 },
+];
+
 let playedInDocument = false;
 
 export default function BrandIntro() {
@@ -13,37 +24,221 @@ export default function BrandIntro() {
 
 function HomeIntro() {
   const [visible, setVisible] = useState(false);
+  const [exiting, setExiting] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioBlockedRef = useRef(false);
+  const unlockedAtRef = useRef<number>(0);
+  const startedAtRef = useRef<number>(0);
+  const doneRef = useRef(false);
+
+  const stopAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audioRef.current = null;
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+    } catch {
+      // Ignore cleanup errors on detached media elements.
+    }
+  }, []);
+
+  const dismiss = useCallback(() => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    setExiting(true);
+    const audio = audioRef.current;
+    if (audio && !audio.paused) {
+      // Gentle quick fade on manual skip
+      try {
+        audio.volume = Math.min(audio.volume, 0.25);
+      } catch {
+        // Ignore volume assignment errors.
+      }
+    }
+    window.setTimeout(() => {
+      stopAudio();
+      setVisible(false);
+    }, 240);
+  }, [stopAudio]);
 
   useEffect(() => {
-    if (playedInDocument || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (playedInDocument) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (document.documentElement.classList.contains('is-tv')) return;
 
-    let timeout: number | undefined;
+    let finishTimer: number | undefined;
+    let unlockCleanup: (() => void) | undefined;
+
     const frame = requestAnimationFrame(() => {
       try {
-        if (sessionStorage.getItem(introKey)) return;
-        sessionStorage.setItem(introKey, '1');
+        if (sessionStorage.getItem(INTRO_KEY)) return;
+        sessionStorage.setItem(INTRO_KEY, '1');
       } catch {
-        // A blocked storage API still allows a single intro in this document.
+        // Blocked storage still allows a single intro per document load.
       }
+
       playedInDocument = true;
+      doneRef.current = false;
+      startedAtRef.current = performance.now();
       setVisible(true);
-      // Remove the overlay even if the browser does not fire animationend.
-      timeout = window.setTimeout(() => setVisible(false), 2500);
+
+      const audio = new Audio('/intro-sound.mp3');
+      audio.volume = INTRO_AUDIO_VOLUME;
+      audio.preload = 'auto';
+      audioRef.current = audio;
+
+      const tryPlay = (syncElapsed: boolean) => {
+        if (doneRef.current || audioRef.current !== audio) return;
+        try {
+          audio.volume = INTRO_AUDIO_VOLUME;
+          if (syncElapsed) {
+            const elapsedSec = (performance.now() - startedAtRef.current) / 1000;
+            if (elapsedSec >= 3.1) return;
+            if (elapsedSec > 0.08 && Number.isFinite(elapsedSec)) {
+              audio.currentTime = elapsedSec;
+            }
+          }
+          const promise = audio.play();
+          if (promise && typeof promise.then === 'function') {
+            promise
+              .then(() => {
+                audioBlockedRef.current = false;
+              })
+              .catch(() => {
+                // Browser autoplay policy blocked unmuted playback before interaction:
+                // unlock seamlessly on the first gesture during the intro.
+                audioBlockedRef.current = true;
+                if (unlockCleanup || doneRef.current) return;
+                const unlock = () => {
+                  unlockedAtRef.current = performance.now();
+                  cleanupUnlock();
+                  tryPlay(true);
+                };
+                const cleanupUnlock = () => {
+                  window.removeEventListener('pointerdown', unlock, true);
+                  window.removeEventListener('keydown', unlock, true);
+                  unlockCleanup = undefined;
+                };
+                unlockCleanup = cleanupUnlock;
+                window.addEventListener('pointerdown', unlock, { capture: true, once: true });
+                window.addEventListener('keydown', unlock, { capture: true, once: true });
+              });
+          }
+        } catch {
+          // Ignore audio playback errors so visual intro always completes cleanly.
+        }
+      };
+
+      tryPlay(false);
+
+      finishTimer = window.setTimeout(() => {
+        doneRef.current = true;
+        unlockCleanup?.();
+        stopAudio();
+        setVisible(false);
+      }, INTRO_DURATION_MS + 120);
     });
 
     return () => {
       cancelAnimationFrame(frame);
-      window.clearTimeout(timeout);
+      window.clearTimeout(finishTimer);
+      unlockCleanup?.();
+      stopAudio();
     };
-  }, []);
+  }, [stopAudio]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
+        dismiss();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [visible, dismiss]);
 
   if (!visible) return null;
 
   return (
-    <div aria-hidden="true" className="streamx-intro" onAnimationEnd={(event) => {
-      if (event.target === event.currentTarget) setVisible(false);
-    }}>
-      <BrandLogo />
+    <div
+      aria-hidden="true"
+      className="streamx-intro"
+      data-exiting={exiting ? 'true' : undefined}
+      onClick={() => {
+        if (audioBlockedRef.current || performance.now() - unlockedAtRef.current < 350) return;
+        dismiss();
+      }}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && !doneRef.current) {
+          doneRef.current = true;
+          stopAudio();
+          setVisible(false);
+        }
+      }}
+    >
+      {/* 4D ambient crimson core glow */}
+      <div className="zzz-i4d-aura" />
+
+      {/* Futuristic 4D perspective horizon grid */}
+      <div className="zzz-i4d-grid-wrap">
+        <div className="zzz-i4d-grid" />
+      </div>
+
+      {/* Cinematic shockwaves synchronized with intro beats */}
+      <div className="zzz-i4d-shockwave zzz-i4d-shockwave-1" />
+      <div className="zzz-i4d-shockwave zzz-i4d-shockwave-2" />
+
+      {/* Anamorphic horizontal lens flare */}
+      <div className="zzz-i4d-flare" />
+
+      {/* 3D/4D orbital space-time rings + extruded original logo */}
+      <div className="zzz-i4d-stage">
+        <div className="zzz-i4d-ring zzz-i4d-ring-outer" />
+        <div className="zzz-i4d-ring zzz-i4d-ring-inner" />
+
+        <div className="zzz-i4d-logo-rig">
+          {DEPTH_LAYERS.map((layer) => (
+            <div
+              key={layer.z}
+              className="zzz-i4d-logo-slice"
+              style={{
+                transform: `translateZ(${layer.z}px)`,
+                opacity: layer.opacity,
+              }}
+            >
+              <Image
+                src={icon}
+                alt=""
+                width={160}
+                height={160}
+                priority
+                className="zzz-i4d-logo-img zzz-i4d-logo-img-depth"
+              />
+            </div>
+          ))}
+
+          <div className="zzz-i4d-logo-front">
+            <Image
+              src={icon}
+              alt=""
+              width={160}
+              height={160}
+              priority
+              className="zzz-i4d-logo-img"
+            />
+            <span className="zzz-i4d-sheen" />
+          </div>
+        </div>
+
+        <div className="zzz-i4d-wordmark">
+          <span className="zzz-i4d-wordmark-text">
+            Zzz<span className="zzz-i4d-wordmark-accent">Stream</span>
+          </span>
+          <span className="zzz-i4d-beam" />
+        </div>
+      </div>
     </div>
   );
 }

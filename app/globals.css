@@ -518,61 +518,386 @@ html.is-tv .zzz-fade-up {
 }
 
 .streamx-intro {
-  --intro-rotation-x: 17deg;
-  --intro-rotation-y: -50deg;
-  --intro-depth: -115px;
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
   place-items: center;
+  overflow: hidden;
   padding-block: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-bottom));
   padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
-  pointer-events: none;
-  perspective: 800px;
+  perspective: 1150px;
+  background: radial-gradient(ellipse 68% 58% at 50% 48%, #160103 0%, #060001 52%, #000000 100%);
   color: #ffffff;
-  background: radial-gradient(ellipse at center, #2b0406, #0a0000 58%, #000000);
-  animation: streamx-intro-fade 2200ms ease both;
+  cursor: pointer;
+  user-select: none;
+  contain: layout paint;
+  transition: opacity 220ms ease-out;
 }
 
-.streamx-intro .streamx-brand {
+.streamx-intro[data-exiting="true"] {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+.zzz-i4d-aura {
+  position: absolute;
+  width: min(72vw, 560px);
+  height: min(72vw, 560px);
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(229, 9, 20, 0.34) 0%, rgba(160, 4, 12, 0.1) 44%, transparent 72%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.zzz-i4d-grid-wrap {
+  position: absolute;
+  inset: -12% -16%;
+  display: grid;
+  place-items: center;
+  perspective: 720px;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 64% 48% at 50% 58%, rgba(0, 0, 0, 0.85) 0%, transparent 76%);
+  mask-image: radial-gradient(ellipse 64% 48% at 50% 58%, rgba(0, 0, 0, 0.85) 0%, transparent 76%);
+}
+
+.zzz-i4d-grid {
+  width: 150%;
+  height: 150%;
+  background-image:
+    linear-gradient(to right, rgba(229, 9, 20, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(229, 9, 20, 0.22) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: rotateX(76deg) translate3d(0, 12%, -120px);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.zzz-i4d-shockwave {
+  position: absolute;
+  width: min(44vw, 240px);
+  height: min(44vw, 240px);
+  border-radius: 9999px;
+  border: 1.5px solid rgba(229, 9, 20, 0.72);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.zzz-i4d-shockwave-2 {
+  border-width: 1px;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.zzz-i4d-flare {
+  position: absolute;
+  width: min(86vw, 760px);
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(229, 9, 20, 0.45) 22%,
+    rgba(255, 255, 255, 0.92) 50%,
+    rgba(229, 9, 20, 0.45) 78%,
+    transparent 100%
+  );
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0.05) translateZ(0);
+  will-change: transform, opacity;
+}
+
+.zzz-i4d-stage {
+  position: relative;
+  display: flex;
   flex-direction: column;
-  gap: 0.28em;
-  font-size: clamp(1.75rem, min(11vw, 16vh), 5rem);
-  animation: streamx-intro-reveal 1450ms cubic-bezier(0.18, 0.76, 0.23, 1) both;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
 }
 
-.streamx-intro .streamx-brand-icon {
-  filter: drop-shadow(0 0.16em 0.27em rgba(229, 9, 20, 0.4));
+.zzz-i4d-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
 }
 
-.streamx-intro .streamx-brand-x {
+.zzz-i4d-ring-outer {
+  width: clamp(210px, 34vw, 350px);
+  height: clamp(210px, 34vw, 350px);
+  margin-top: calc(clamp(210px, 34vw, 350px) / -2 - 1.4rem);
+  margin-left: calc(clamp(210px, 34vw, 350px) / -2);
+  border: 1px solid rgba(229, 9, 20, 0.55);
+  box-shadow: inset 0 0 18px rgba(229, 9, 20, 0.14);
+}
+
+.zzz-i4d-ring-inner {
+  width: clamp(160px, 26vw, 268px);
+  height: clamp(160px, 26vw, 268px);
+  margin-top: calc(clamp(160px, 26vw, 268px) / -2 - 1.4rem);
+  margin-left: calc(clamp(160px, 26vw, 268px) / -2);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+}
+
+.zzz-i4d-logo-rig {
+  position: relative;
+  width: clamp(104px, 16vw, 152px);
+  height: clamp(104px, 16vw, 152px);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.zzz-i4d-logo-slice,
+.zzz-i4d-logo-front {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 28px;
+  overflow: hidden;
+  backface-visibility: visible;
+}
+
+.zzz-i4d-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+}
+
+.zzz-i4d-logo-img-depth {
+  filter: brightness(0.52) saturate(1.25);
+}
+
+.zzz-i4d-sheen {
+  position: absolute;
+  inset: -25% -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.08) 44%,
+    rgba(255, 255, 255, 0.58) 50%,
+    rgba(229, 9, 20, 0.25) 56%,
+    transparent 66%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-115%, 0, 0);
+  will-change: transform, opacity;
+}
+
+.zzz-i4d-wordmark {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.zzz-i4d-wordmark-text {
+  font-size: clamp(1.9rem, 5.2vw, 3.6rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  will-change: transform, opacity, clip-path;
+}
+
+.zzz-i4d-wordmark-accent {
   color: #e50914;
 }
 
-@media (max-width: 639px), (pointer: coarse) {
-  .streamx-intro {
-    --intro-rotation-x: 11deg;
-    --intro-rotation-y: -34deg;
-    --intro-depth: -68px;
-  }
-
-  .streamx-intro .streamx-brand-icon { filter: none; }
+.zzz-i4d-beam {
+  display: block;
+  width: clamp(120px, 24vw, 220px);
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, #e50914 25%, #ffffff 50%, #e50914 75%, transparent);
+  opacity: 0;
+  transform: scaleX(0);
+  will-change: transform, opacity;
 }
 
-@keyframes streamx-intro-fade {
+@media (prefers-reduced-motion: no-preference) {
+  .streamx-intro {
+    animation: zzz-i4d-shell 3450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .zzz-i4d-aura {
+    animation: zzz-i4d-aura 3450ms ease-out both;
+  }
+
+  .zzz-i4d-grid {
+    animation: zzz-i4d-grid 3450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .zzz-i4d-shockwave-1 {
+    animation: zzz-i4d-wave 1350ms cubic-bezier(0.12, 0.82, 0.24, 1) 140ms both;
+  }
+
+  .zzz-i4d-shockwave-2 {
+    animation: zzz-i4d-wave 1550ms cubic-bezier(0.12, 0.82, 0.24, 1) 620ms both;
+  }
+
+  .zzz-i4d-flare {
+    animation: zzz-i4d-flare 1650ms cubic-bezier(0.18, 0.84, 0.24, 1) 460ms both;
+  }
+
+  .zzz-i4d-stage {
+    animation: zzz-i4d-camera 3450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .zzz-i4d-ring-outer {
+    animation: zzz-i4d-ring-outer 3450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .zzz-i4d-ring-inner {
+    animation: zzz-i4d-ring-inner 3450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .zzz-i4d-logo-rig {
+    animation: zzz-i4d-logo 3450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .zzz-i4d-sheen {
+    animation: zzz-i4d-sheen 1250ms cubic-bezier(0.25, 0.8, 0.25, 1) 680ms both;
+  }
+
+  .zzz-i4d-wordmark-text {
+    animation: zzz-i4d-wordmark 3450ms cubic-bezier(0.18, 0.85, 0.24, 1) both;
+  }
+
+  .zzz-i4d-beam {
+    animation: zzz-i4d-beam 3450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes zzz-i4d-shell {
   0% { opacity: 0; }
-  8%, 81% { opacity: 1; }
+  5%, 83% { opacity: 1; }
   100% { opacity: 0; }
 }
 
-@keyframes streamx-intro-reveal {
+@keyframes zzz-i4d-camera {
+  0% { transform: scale3d(0.94, 0.94, 1); opacity: 0; }
+  8% { opacity: 1; }
+  82% { transform: scale3d(1.01, 1.01, 1); opacity: 1; }
+  100% { transform: scale3d(1.14, 1.14, 1); opacity: 0; }
+}
+
+@keyframes zzz-i4d-aura {
+  0% { opacity: 0; transform: scale3d(0.45, 0.45, 1); }
+  22% { opacity: 0.95; transform: scale3d(1.05, 1.05, 1); }
+  74% { opacity: 0.72; transform: scale3d(1.16, 1.16, 1); }
+  100% { opacity: 0; transform: scale3d(1.38, 1.38, 1); }
+}
+
+@keyframes zzz-i4d-grid {
+  0% { opacity: 0; transform: rotateX(78deg) translate3d(0, 6%, -160px); }
+  18% { opacity: 0.55; }
+  78% { opacity: 0.36; transform: rotateX(75deg) translate3d(0, 22%, -55px); }
+  100% { opacity: 0; transform: rotateX(74deg) translate3d(0, 30%, 20px); }
+}
+
+@keyframes zzz-i4d-wave {
+  0% { opacity: 0; transform: scale3d(0.35, 0.35, 1); }
+  18% { opacity: 0.85; }
+  100% { opacity: 0; transform: scale3d(3.4, 3.4, 1); }
+}
+
+@keyframes zzz-i4d-flare {
+  0% { opacity: 0; transform: scaleX(0.04) translateZ(0); }
+  22% { opacity: 0.92; transform: scaleX(1.06) translateZ(0); }
+  62% { opacity: 0.45; transform: scaleX(0.76) translateZ(0); }
+  100% { opacity: 0; transform: scaleX(0.18) translateZ(0); }
+}
+
+@keyframes zzz-i4d-ring-outer {
+  0% { opacity: 0; transform: rotateX(72deg) rotateY(-24deg) rotateZ(-50deg) scale3d(0.55, 0.55, 1); }
+  24% { opacity: 0.78; transform: rotateX(68deg) rotateY(-16deg) rotateZ(20deg) scale3d(1, 1, 1); }
+  80% { opacity: 0.5; transform: rotateX(65deg) rotateY(-8deg) rotateZ(125deg) scale3d(1.06, 1.06, 1); }
+  100% { opacity: 0; transform: rotateX(62deg) rotateY(0deg) rotateZ(165deg) scale3d(1.22, 1.22, 1); }
+}
+
+@keyframes zzz-i4d-ring-inner {
+  0% { opacity: 0; transform: rotateX(76deg) rotateY(28deg) rotateZ(60deg) scale3d(0.5, 0.5, 1); }
+  26% { opacity: 0.65; transform: rotateX(72deg) rotateY(20deg) rotateZ(-25deg) scale3d(1, 1, 1); }
+  80% { opacity: 0.42; transform: rotateX(69deg) rotateY(12deg) rotateZ(-140deg) scale3d(1.05, 1.05, 1); }
+  100% { opacity: 0; transform: rotateX(66deg) rotateY(4deg) rotateZ(-190deg) scale3d(1.2, 1.2, 1); }
+}
+
+@keyframes zzz-i4d-logo {
   0% {
     opacity: 0;
-    transform: rotateY(var(--intro-rotation-y)) rotateX(var(--intro-rotation-x)) translateZ(var(--intro-depth)) scale(0.8);
+    transform: translate3d(0, 12px, -220px) rotateY(-42deg) rotateX(18deg) scale3d(0.68, 0.68, 1);
   }
-  68% { opacity: 1; transform: rotateY(5deg) rotateX(-2deg) translateZ(18px); }
-  100% { opacity: 1; transform: rotateY(0) rotateX(0) translateZ(0); }
+  26% {
+    opacity: 1;
+    transform: translate3d(0, 0, 16px) rotateY(7deg) rotateX(-4deg) scale3d(1.04, 1.04, 1);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 6px) rotateY(-4deg) rotateX(2deg) scale3d(1.01, 1.01, 1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateY(3deg) rotateX(0deg) scale3d(1.03, 1.03, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 90px) rotateY(0deg) rotateX(0deg) scale3d(1.16, 1.16, 1);
+  }
+}
+
+@keyframes zzz-i4d-sheen {
+  0% { opacity: 0; transform: translate3d(-115%, 0, 0); }
+  18% { opacity: 0.95; }
+  82% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate3d(120%, 0, 0); }
+}
+
+@keyframes zzz-i4d-wordmark {
+  0%, 16% {
+    opacity: 0;
+    clip-path: inset(0 46% 0 46%);
+    transform: translate3d(0, 16px, 0) scale3d(0.92, 0.92, 1);
+  }
+  38% {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0%);
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+  82% {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0%);
+    transform: translate3d(0, 0, 0) scale3d(1.02, 1.02, 1);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0% 0 0%);
+    transform: translate3d(0, -6px, 0) scale3d(1.08, 1.08, 1);
+  }
+}
+
+@keyframes zzz-i4d-beam {
+  0%, 24% { opacity: 0; transform: scaleX(0); }
+  46% { opacity: 0.95; transform: scaleX(1); }
+  78% { opacity: 0.65; transform: scaleX(0.88); }
+  100% { opacity: 0; transform: scaleX(0.2); }
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .zzz-i4d-grid-wrap { display: none; }
+  .zzz-i4d-ring-inner { display: none; }
 }
 
 .movie-card-3d {
