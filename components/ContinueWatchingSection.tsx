@@ -85,7 +85,7 @@ export default function ContinueWatchingSection() {
 
                 <div className="absolute bottom-2.5 left-2 right-2 flex items-center justify-between gap-1.5">
                   <span className="inline-flex items-center gap-1 rounded-md bg-black/85 px-2 py-0.5 text-[11px] font-semibold text-zinc-100 truncate">
-                    <Play className="size-3 shrink-0 fill-current text-[#ff817b]" aria-hidden="true" />
+                    <Play className="size-3 shrink-0 fill-current text-[var(--accent)]" aria-hidden="true" />
                     <span className="truncate">{entry.finished ? 'Xem lại' : 'Xem tiếp'}</span>
                   </span>
                 </div>

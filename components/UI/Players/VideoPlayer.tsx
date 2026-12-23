@@ -11,7 +11,7 @@ interface VideoPlayerProps {
 export default function VideoPlayer({ embedUrl, title }: VideoPlayerProps) {
   if (!isValidEmbedUrl(embedUrl)) {
     return (
-      <div className="w-full aspect-video bg-neutral-900 border border-red-500/30 flex flex-col items-center justify-center rounded-xl text-red-400 p-4">
+      <div className="w-full aspect-video bg-neutral-900 border border-[#e50914]/30 flex flex-col items-center justify-center rounded-xl text-[#e50914] p-4">
         <p className="font-semibold">Nguồn phát phim không an toàn hoặc link bị lỗi!</p>
       </div>
     );

@@ -198,7 +198,7 @@ export default function AppUpdateNotifier() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="zzz-update-title"
-        className="w-[min(420px,100%)] rounded-2xl border border-[var(--accent-soft-border)] bg-[#1b1b21] p-5 text-[var(--text-primary)] shadow-2xl"
+        className="w-[min(420px,100%)] rounded-2xl border border-[var(--accent-soft-border)] bg-[#111113] p-5 text-[var(--text-primary)] shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">

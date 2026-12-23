@@ -20,7 +20,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#131319',
+  themeColor: '#09090b',
 };
 
 const tvModeScript = `(function(){try{var ua=navigator.userAgent||'';var q=new URLSearchParams(location.search).get('mode');if(q==='tv')sessionStorage.setItem('zzzstream:mode','tv');else if(q==='mobile')sessionStorage.setItem('zzzstream:mode','mobile');var s=sessionStorage.getItem('zzzstream:mode');var isApkTv=/ZzzStreamTV/i.test(ua);var isApkMobile=/ZzzStreamMobile/i.test(ua);var uaTv=/Android TV|GoogleTV|Leanback|AFT[A-Z]|BRAVIA|SmartTV|SMART-TV|Tizen|Web0S|NetCast|MiBOX|MiTV|Roku|AppleTV|Shield|HbbTV|CrKey/i.test(ua);if(isApkTv||s==='tv'||(!isApkMobile&&!s&&uaTv))document.documentElement.classList.add('is-tv');}catch(e){}})();`;

@@ -209,8 +209,8 @@ const SCOPED_HERO_STYLES = `
   border-radius: 9999px;
   background: radial-gradient(
     ellipse at center,
-    rgba(225, 29, 72, 0.42) 0%,
-    rgba(225, 29, 72, 0.1) 52%,
+    rgba(229, 9, 20, 0.3) 0%,
+    rgba(229, 9, 20, 0.06) 52%,
     transparent 76%
   );
   pointer-events: none;
@@ -246,7 +246,7 @@ const SCOPED_HERO_STYLES = `
   padding: 0;
   border: 0;
   border-radius: 14px;
-  background: #12121a;
+  background: #0d0d0f;
   cursor: pointer;
   pointer-events: auto;
   transform: scale(var(--c3d-scale, 0.8)) translateZ(0);
@@ -269,7 +269,7 @@ const SCOPED_HERO_STYLES = `
   overflow: hidden;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  background: #101018;
+  background: #0b0b0d;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.56);
 }
 
@@ -277,7 +277,7 @@ const SCOPED_HERO_STYLES = `
   position: absolute;
   inset: 0;
   border-radius: 14px;
-  background: #07070c;
+  background: #050506;
   opacity: var(--c3d-dim, 0.45);
   transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
@@ -303,11 +303,10 @@ const SCOPED_HERO_STYLES = `
   position: absolute;
   inset: -1px;
   border-radius: 15px;
-  border: 2px solid #fb2957;
+  border: 2px solid #e50914;
   box-shadow:
-    0 0 22px rgba(225, 29, 72, 0.72),
-    0 0 42px rgba(225, 29, 72, 0.32),
-    inset 0 0 12px rgba(255, 120, 150, 0.28);
+    0 12px 28px rgba(0, 0, 0, 0.72),
+    0 0 18px rgba(229, 9, 20, 0.35);
   opacity: 0;
   transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
@@ -368,8 +367,8 @@ const SCOPED_HERO_STYLES = `
 }
 
 .zzz-c3d-arrow:hover::before {
-  background: rgba(225, 29, 72, 0.28);
-  border-color: rgba(251, 41, 87, 0.65);
+  background: rgba(229, 9, 20, 0.22);
+  border-color: rgba(229, 9, 20, 0.65);
 }
 
 .zzz-c3d-arrow:hover {
@@ -412,7 +411,7 @@ const SCOPED_HERO_STYLES = `
 }
 
 .zzz-c3d-dot[aria-selected="true"] .zzz-c3d-dot-pill {
-  background: #e11d48;
+  background: #e50914;
   transform: scaleX(1.35);
   opacity: 1;
 }
@@ -472,7 +471,7 @@ const SCOPED_HERO_STYLES = `
 }
 
 .zzz-hero-spotlight[data-low-end="true"] .zzz-c3d-card-glow {
-  box-shadow: 0 0 0 1px rgba(251, 41, 87, 0.6);
+  box-shadow: 0 0 0 1px rgba(229, 9, 20, 0.6);
 }
 
 .zzz-hero-spotlight[data-low-end="true"] .zzz-c3d-floor-glow {
@@ -870,7 +869,7 @@ export default function HeroSpotlight({
       ref={sectionRef}
       aria-label="Phim nổi bật"
       data-low-end={isLowEndDevice ? 'true' : 'false'}
-      className="zzz-hero-spotlight zzz-fade-up relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#0e0e14]"
+      className="zzz-hero-spotlight zzz-fade-up relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#060608]"
     >
       <style>{SCOPED_HERO_STYLES}</style>
 
@@ -972,7 +971,7 @@ export default function HeroSpotlight({
               <Link
                 ref={watchNowRef}
                 href={href}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-solid)] px-5 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(225,29,72,0.35)] transition-transform duration-150 hover:bg-[var(--accent-solid-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95 sm:text-base"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-solid)] px-5 py-2.5 text-sm font-bold text-white shadow-[0_6px_18px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:bg-[var(--accent-solid-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95 sm:text-base"
               >
                 <Play className="size-4 fill-current sm:size-5" aria-hidden="true" />
                 <span>Xem ngay</span>
