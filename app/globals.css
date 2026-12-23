@@ -765,57 +765,88 @@ html.is-tv .zzz-fade-up {
   will-change: transform, opacity;
 }
 
+.zzz-i4d-sound-hint {
+  position: absolute;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.zzz-i4d-sound-hint:hover,
+.zzz-i4d-sound-hint:focus-visible {
+  color: #ffffff;
+  outline: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .streamx-intro {
-    animation: zzz-i4d-shell 3450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: zzz-i4d-shell 3350ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .zzz-i4d-aura {
-    animation: zzz-i4d-aura 3450ms ease-out both;
+    animation: zzz-i4d-aura 3350ms ease-out both;
   }
 
   .zzz-i4d-grid {
-    animation: zzz-i4d-grid 3450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: zzz-i4d-grid 3350ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
+  /* Shockwave 1 synced to first bass hit / crescendo (0.05s - 1.05s) */
   .zzz-i4d-shockwave-1 {
-    animation: zzz-i4d-wave 1350ms cubic-bezier(0.12, 0.82, 0.24, 1) 140ms both;
+    animation: zzz-i4d-wave 1300ms cubic-bezier(0.12, 0.82, 0.24, 1) 40ms both;
   }
 
+  /* Shockwave 2 synced to second bass swell (1.92s - 2.75s) */
   .zzz-i4d-shockwave-2 {
-    animation: zzz-i4d-wave 1550ms cubic-bezier(0.12, 0.82, 0.24, 1) 620ms both;
+    animation: zzz-i4d-wave 1350ms cubic-bezier(0.12, 0.82, 0.24, 1) 1900ms both;
   }
 
+  /* Lens flare peaks right with the main chord swell (0.45s - 1.05s) */
   .zzz-i4d-flare {
-    animation: zzz-i4d-flare 1650ms cubic-bezier(0.18, 0.84, 0.24, 1) 460ms both;
+    animation: zzz-i4d-flare 1700ms cubic-bezier(0.18, 0.84, 0.24, 1) 420ms both;
   }
 
   .zzz-i4d-stage {
-    animation: zzz-i4d-camera 3450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: zzz-i4d-camera 3350ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .zzz-i4d-ring-outer {
-    animation: zzz-i4d-ring-outer 3450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: zzz-i4d-ring-outer 3350ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .zzz-i4d-ring-inner {
-    animation: zzz-i4d-ring-inner 3450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: zzz-i4d-ring-inner 3350ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .zzz-i4d-logo-rig {
-    animation: zzz-i4d-logo 3450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: zzz-i4d-logo 3350ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
+  /* Light sheen sweeps across logo face during mid sustain (0.62s - 1.85s) */
   .zzz-i4d-sheen {
-    animation: zzz-i4d-sheen 1250ms cubic-bezier(0.25, 0.8, 0.25, 1) 680ms both;
+    animation: zzz-i4d-sheen 1250ms cubic-bezier(0.25, 0.8, 0.25, 1) 600ms both;
   }
 
   .zzz-i4d-wordmark-text {
-    animation: zzz-i4d-wordmark 3450ms cubic-bezier(0.18, 0.85, 0.24, 1) both;
+    animation: zzz-i4d-wordmark 3350ms cubic-bezier(0.18, 0.85, 0.24, 1) both;
   }
 
   .zzz-i4d-beam {
-    animation: zzz-i4d-beam 3450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: zzz-i4d-beam 3350ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 

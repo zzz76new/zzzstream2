@@ -330,8 +330,8 @@ const SCOPED_HERO_STYLES = `
   margin-top: 0.55rem;
   padding: 0 0.2rem;
   border-radius: 9999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
-  background: rgba(10, 10, 16, 0.62);
+  border: 0;
+  background: transparent;
 }
 
 .zzz-c3d-arrow {
@@ -356,8 +356,8 @@ const SCOPED_HERO_STYLES = `
   width: 32px;
   height: 32px;
   border-radius: 9999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.26);
-  background: rgba(255, 255, 255, 0.06);
+  border: 0;
+  background: transparent;
   z-index: 0;
 }
 
@@ -367,8 +367,8 @@ const SCOPED_HERO_STYLES = `
 }
 
 .zzz-c3d-arrow:hover::before {
-  background: rgba(229, 9, 20, 0.22);
-  border-color: rgba(229, 9, 20, 0.65);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
 }
 
 .zzz-c3d-arrow:hover {
