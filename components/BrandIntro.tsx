@@ -2,12 +2,12 @@
 
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import icon from '@/app/icon.png';
 
-const INTRO_KEY = 'streamx:brand-intro:v4';
+const INTRO_KEY = 'streamx:brand-intro:v5';
 const INTRO_DURATION_MS = 3450;
-const INTRO_AUDIO_VOLUME = 0.7;
+const INTRO_AUDIO_VOLUME = 1.0;
 const DEPTH_LAYERS = [
   { z: -18, opacity: 0.22 },
   { z: -14, opacity: 0.32 },
@@ -17,6 +17,8 @@ const DEPTH_LAYERS = [
 ];
 
 let playedInDocument = false;
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export default function BrandIntro() {
   return usePathname() === '/' ? <HomeIntro /> : null;
@@ -31,10 +33,13 @@ function HomeIntro() {
   const startedAtRef = useRef<number>(0);
   const doneRef = useRef(false);
 
+  const clearPendingClass = useCallback(() => {
+    document.documentElement.classList.remove('zzz-intro-pending');
+  }, []);
+
   const stopAudio = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    audioRef.current = null;
     try {
       audio.pause();
       audio.currentTime = 0;
@@ -46,12 +51,12 @@ function HomeIntro() {
   const dismiss = useCallback(() => {
     if (doneRef.current) return;
     doneRef.current = true;
+    clearPendingClass();
     setExiting(true);
     const audio = audioRef.current;
     if (audio && !audio.paused) {
-      // Gentle quick fade on manual skip
       try {
-        audio.volume = Math.min(audio.volume, 0.25);
+        audio.volume = 0.25;
       } catch {
         // Ignore volume assignment errors.
       }
@@ -59,94 +64,112 @@ function HomeIntro() {
     window.setTimeout(() => {
       stopAudio();
       setVisible(false);
-    }, 240);
-  }, [stopAudio]);
+    }, 220);
+  }, [clearPendingClass, stopAudio]);
 
-  useEffect(() => {
-    if (playedInDocument) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (document.documentElement.classList.contains('is-tv')) return;
+  useIsomorphicLayoutEffect(() => {
+    if (playedInDocument) {
+      clearPendingClass();
+      return;
+    }
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.classList.contains('is-tv')
+    ) {
+      clearPendingClass();
+      return;
+    }
 
-    let finishTimer: number | undefined;
-    let unlockCleanup: (() => void) | undefined;
-
-    const frame = requestAnimationFrame(() => {
-      try {
-        if (sessionStorage.getItem(INTRO_KEY)) return;
-        sessionStorage.setItem(INTRO_KEY, '1');
-      } catch {
-        // Blocked storage still allows a single intro per document load.
+    try {
+      if (sessionStorage.getItem(INTRO_KEY)) {
+        clearPendingClass();
+        return;
       }
+      sessionStorage.setItem(INTRO_KEY, '1');
+    } catch {
+      // Blocked storage still allows a single intro per document load.
+    }
 
-      playedInDocument = true;
-      doneRef.current = false;
-      startedAtRef.current = performance.now();
-      setVisible(true);
+    playedInDocument = true;
+    doneRef.current = false;
+    startedAtRef.current = performance.now();
+    setVisible(true);
 
-      const audio = new Audio('/intro-sound.mp3');
-      audio.volume = INTRO_AUDIO_VOLUME;
-      audio.preload = 'auto';
-      audioRef.current = audio;
-
-      const tryPlay = (syncElapsed: boolean) => {
-        if (doneRef.current || audioRef.current !== audio) return;
-        try {
-          audio.volume = INTRO_AUDIO_VOLUME;
-          if (syncElapsed) {
-            const elapsedSec = (performance.now() - startedAtRef.current) / 1000;
-            if (elapsedSec >= 3.1) return;
-            if (elapsedSec > 0.08 && Number.isFinite(elapsedSec)) {
-              audio.currentTime = elapsedSec;
-            }
-          }
-          const promise = audio.play();
-          if (promise && typeof promise.then === 'function') {
-            promise
-              .then(() => {
-                audioBlockedRef.current = false;
-              })
-              .catch(() => {
-                // Browser autoplay policy blocked unmuted playback before interaction:
-                // unlock seamlessly on the first gesture during the intro.
-                audioBlockedRef.current = true;
-                if (unlockCleanup || doneRef.current) return;
-                const unlock = () => {
-                  unlockedAtRef.current = performance.now();
-                  cleanupUnlock();
-                  tryPlay(true);
-                };
-                const cleanupUnlock = () => {
-                  window.removeEventListener('pointerdown', unlock, true);
-                  window.removeEventListener('keydown', unlock, true);
-                  unlockCleanup = undefined;
-                };
-                unlockCleanup = cleanupUnlock;
-                window.addEventListener('pointerdown', unlock, { capture: true, once: true });
-                window.addEventListener('keydown', unlock, { capture: true, once: true });
-              });
-          }
-        } catch {
-          // Ignore audio playback errors so visual intro always completes cleanly.
-        }
-      };
-
-      tryPlay(false);
-
-      finishTimer = window.setTimeout(() => {
-        doneRef.current = true;
-        unlockCleanup?.();
-        stopAudio();
-        setVisible(false);
-      }, INTRO_DURATION_MS + 120);
+    // Release pending cover right after .streamx-intro paints at opacity: 1
+    const revealFrame = requestAnimationFrame(() => {
+      clearPendingClass();
     });
 
+    const finishTimer = window.setTimeout(() => {
+      doneRef.current = true;
+      clearPendingClass();
+      stopAudio();
+      setVisible(false);
+    }, INTRO_DURATION_MS + 120);
+
     return () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(revealFrame);
       window.clearTimeout(finishTimer);
-      unlockCleanup?.();
+      clearPendingClass();
       stopAudio();
     };
-  }, [stopAudio]);
+  }, [clearPendingClass, stopAudio]);
+
+  // Trigger audio immediately when the intro DOM mounts
+  useEffect(() => {
+    if (!visible) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    let unlockCleanup: (() => void) | undefined;
+
+    const tryPlay = (syncElapsed: boolean) => {
+      if (doneRef.current || audioRef.current !== audio) return;
+      try {
+        audio.muted = false;
+        audio.volume = INTRO_AUDIO_VOLUME;
+        if (syncElapsed) {
+          const elapsedSec = (performance.now() - startedAtRef.current) / 1000;
+          if (elapsedSec >= 3.15) return;
+          if (elapsedSec > 0.05 && Number.isFinite(elapsedSec)) {
+            audio.currentTime = elapsedSec;
+          }
+        }
+        const promise = audio.play();
+        if (promise && typeof promise.then === 'function') {
+          promise
+            .then(() => {
+              audioBlockedRef.current = false;
+            })
+            .catch(() => {
+              audioBlockedRef.current = true;
+              if (unlockCleanup || doneRef.current) return;
+              const unlock = () => {
+                unlockedAtRef.current = performance.now();
+                cleanupUnlock();
+                tryPlay(true);
+              };
+              const cleanupUnlock = () => {
+                window.removeEventListener('pointerdown', unlock, true);
+                window.removeEventListener('keydown', unlock, true);
+                unlockCleanup = undefined;
+              };
+              unlockCleanup = cleanupUnlock;
+              window.addEventListener('pointerdown', unlock, { capture: true, once: true });
+              window.addEventListener('keydown', unlock, { capture: true, once: true });
+            });
+        }
+      } catch {
+        // Keep visual intro smooth if audio fails.
+      }
+    };
+
+    tryPlay(false);
+
+    return () => {
+      unlockCleanup?.();
+    };
+  }, [visible]);
 
   useEffect(() => {
     if (!visible) return;
@@ -173,11 +196,14 @@ function HomeIntro() {
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget && !doneRef.current) {
           doneRef.current = true;
+          clearPendingClass();
           stopAudio();
           setVisible(false);
         }
       }}
     >
+      <audio ref={audioRef} src="/intro-sound.mp3" preload="auto" autoPlay playsInline />
+
       {/* 4D ambient crimson core glow */}
       <div className="zzz-i4d-aura" />
 

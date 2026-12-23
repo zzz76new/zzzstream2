@@ -268,7 +268,7 @@ const SCOPED_HERO_STYLES = `
   inset: 0;
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
   background: #0b0b0d;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.56);
 }
@@ -330,7 +330,7 @@ const SCOPED_HERO_STYLES = `
   margin-top: 0.55rem;
   padding: 0 0.2rem;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
   background: rgba(10, 10, 16, 0.62);
 }
 
@@ -356,7 +356,7 @@ const SCOPED_HERO_STYLES = `
   width: 32px;
   height: 32px;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.26);
   background: rgba(255, 255, 255, 0.06);
   z-index: 0;
 }
@@ -978,7 +978,7 @@ export default function HeroSpotlight({
               </Link>
               <Link
                 href={href}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 bg-black/45 px-4 py-2.5 text-sm font-semibold text-zinc-100 transition-transform duration-150 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:scale-95 sm:text-base"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/40 bg-black/45 px-4 py-2.5 text-sm font-semibold text-zinc-100 transition-transform duration-150 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:scale-95 sm:text-base"
               >
                 <Info className="size-4 sm:size-5" aria-hidden="true" />
                 <span>Chi tiết</span>
