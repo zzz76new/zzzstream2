@@ -45,16 +45,20 @@ html[data-zzz-tv] * {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-html[data-zzz-tv] .streamx-brand-x,
-html[data-zzz-tv] .streamx-intro .streamx-brand-x {
+html[data-zzz-tv] .streamx-brand-x {
   color: #e50914 !important;
 }
-html[data-zzz-tv] .streamx-intro {
+/* Block web 4D intro & pending mask on TV so only the native 3D intro video plays. */
+html[data-zzz-tv].zzz-intro-pending,
+html[data-zzz-tv].zzz-intro-pending body {
   background: #000000 !important;
-  color: #ffffff !important;
 }
-html[data-zzz-tv] .streamx-intro .streamx-brand-icon {
-  filter: none !important;
+html[data-zzz-tv].zzz-intro-pending body > *:not(.streamx-intro) {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+html[data-zzz-tv] .streamx-intro {
+  display: none !important;
 }
 /* Force every remaining hardcoded pink/salmon/rose icon or accent (e.g. Continue Watching Play icon #ff817b, #e11d48, #fb2957) to pure red #e50914 */
 html[data-zzz-tv] .streamx-continue-row span svg,
@@ -227,47 +231,9 @@ html[data-zzz-tv] .streamx-navbar {
   border-bottom: 1px solid #1f1f1f !important;
   z-index: 32;
 }
-/* Collapse the top search bar outside /tim-kiem so only the sidebar Search item shows, while keeping Voice search accessible without overlapping scrolled content. */
+/* Hide the top search bar completely outside /tim-kiem so only the sidebar Search item shows. */
 html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar {
-  position: relative !important;
-  top: 0 !important;
-  display: flex !important;
-  justify-content: flex-end !important;
-  width: 100% !important;
-  min-height: 0 !important;
-  padding: 0 1.2rem .15rem !important;
-  background: #000000 !important;
-  border: 0 !important;
-  z-index: 32 !important;
-}
-html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar::before,
-html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar-brand-desktop,
-html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar form[role=search] {
   display: none !important;
-}
-html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar-inner {
-  display: flex !important;
-  justify-content: flex-end !important;
-  width: auto !important;
-  gap: 0 !important;
-}
-html[data-zzz-tv]:not([data-tv-search-page]) .streamx-navbar .max-w-xl {
-  margin: 0 !important;
-  padding: 0 !important;
-}
-html[data-zzz-tv] .streamx-navbar .tv-donate {
-  display: inline-block;
-  background: transparent !important;
-  border: 0 !important;
-  padding: .25rem .4rem !important;
-  color: #b3b3b3 !important;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
-  font-size: .78rem !important;
-  font-weight: 400 !important;
-  letter-spacing: .04em !important;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-  white-space: nowrap;
 }
 html[data-zzz-tv] .streamx-navbar::before {
   content: "";
@@ -277,7 +243,7 @@ html[data-zzz-tv] .streamx-navbar::before {
 }
 html[data-zzz-tv] .streamx-navbar :is(input,button) { font-size: 1rem; }
 html[data-zzz-tv] .streamx-navbar svg { color: #e50914 !important; }
-html[data-zzz-tv] .tv-voice, html[data-zzz-tv] .tv-retry, html[data-zzz-tv] .tv-episodes {
+html[data-zzz-tv] .tv-retry, html[data-zzz-tv] .tv-episodes {
   background: #141414;
   color: #ffffff;
   border: 1px solid #333333;
@@ -699,6 +665,7 @@ html[data-zzz-tv] [data-zzz-update-modal] > div {
   background: #0a0a0a !important;
   border-color: #e50914 !important;
 }
+html[data-zzz-tv][data-lite] .streamx-home-main .movie-card-3d img { transition: none !important; }
 html[data-zzz-tv][data-lite] * { filter: none !important; }
 html[data-zzz-tv][data-lite] :is(a, button, input, select, textarea, .movie-card-3d, .streamx-sidebar-link) {
   transition-duration: 110ms !important;

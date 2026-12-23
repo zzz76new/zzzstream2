@@ -707,7 +707,7 @@ function installTv(css, lite, speech) {
     }
     if (!el.matches('a') || el.origin !== location.origin || el.href === location.href) return;
     remember(el);
-    if (el === one('.zzz-hero-spotlight a')) {
+    if (el === one('.zzz-hero-spotlight a') || el.matches('.zzz-hero-meta a:first-child')) {
       shortcut = el.pathname + el.search;
       beginVideoLoading();
     } else if (el.pathname.startsWith('/xem-phim/')) {
@@ -723,7 +723,7 @@ function installTv(css, lite, speech) {
       exitPending = false;
       if (shortcut && current !== shortcut) {
         shortcut = null;
-        root.removeAttribute('data-opening');
+        if (!isWatch()) endVideoLoading();
       }
       root.removeAttribute('data-episodes');
       if (!isWatch()) {
@@ -798,15 +798,6 @@ function installTv(css, lite, speech) {
       restoreTimer = setTimeout(() => {
         if (state.url === route() && main === page) restore(state);
       }, 350);
-    }
-    const form = one('form[role=search]');
-    const donateHost = one('.streamx-navbar .max-w-xl') || form?.parentElement;
-    if (donateHost && !one('.tv-donate', donateHost)) {
-      const donate = document.createElement('span');
-      donate.className = 'tv-donate';
-      donate.textContent = 'Donate: 1040503884 | VCB | DINH VAN TIN';
-      if (form && form.parentElement === donateHost) form.after(donate);
-      else donateHost.append(donate);
     }
   }
 

@@ -57,6 +57,7 @@ public final class TvActivity extends MainActivity {
     private long lastSeekDispatchMs;
     private boolean skipping;
     private boolean homeReadySignaled;
+    private boolean clearLegacySwCaches;
     private String runtime;
     private boolean hasMessages;
 
@@ -124,6 +125,7 @@ public final class TvActivity extends MainActivity {
             int previousCode = prefs.getInt(KEY_UI_CACHE_VERSION, -1);
             if (previousCode != currentCode) {
                 web.clearCache(true);
+                clearLegacySwCaches = true;
                 prefs.edit().putInt(KEY_UI_CACHE_VERSION, currentCode).apply();
             }
         } catch (Exception ignored) {
@@ -180,6 +182,14 @@ public final class TvActivity extends MainActivity {
 
             @Override public void onPageLoaded(WebView view) {
                 injectFallback();
+                if (clearLegacySwCaches && trusted()) {
+                    clearLegacySwCaches = false;
+                    // Remove any stale Service Workers / CacheStorage entries without touching cookies or localStorage.
+                    view.evaluateJavascript(
+                        "(function(){try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});});}if(window.caches&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}}catch(e){}})();",
+                        null
+                    );
+                }
                 if (!homeReadySignaled && web != null) {
                     web.postDelayed(TvActivity.this::markHomeReady, 900);
                 }

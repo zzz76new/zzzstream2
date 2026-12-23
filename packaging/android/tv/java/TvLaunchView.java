@@ -9,16 +9,16 @@ import android.media.MediaPlayer;
 import android.view.Gravity;
 import android.view.Surface;
 import android.view.TextureView;
-import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 
 /**
- * Cold-start 3D logo intro backed by a pre-rendered 720p H.264 video (R.raw.tv_intro)
- * rendered directly from the existing app logo. Keeps the home screen hidden underneath
- * until both the intro finishes (or user presses OK once ready) and the home UI is ready.
+ * 3D logo intro backed by a pre-rendered 720p H.264 Baseline (0 B-frames) video (R.raw.tv_intro)
+ * rendered directly from the existing app logo with synced audio. Preloads MediaPlayer immediately
+ * so the first frame appears as fast as possible on low-end Amlogic boxes, while keeping the home
+ * screen hidden underneath until both the intro completes (or OK skips it) and home_ready fires.
  */
 final class TvLaunchView extends FrameLayout implements TextureView.SurfaceTextureListener {
     static final int CANVAS = Color.BLACK;
@@ -30,6 +30,8 @@ final class TvLaunchView extends FrameLayout implements TextureView.SurfaceTextu
     private final ProgressBar waitSpinner;
     private MediaPlayer mediaPlayer;
     private Surface surface;
+    private boolean playerPrepared;
+    private boolean playbackStarted;
     private boolean videoDone;
     private boolean homeReady;
     private boolean skipRequested;
@@ -72,6 +74,63 @@ final class TvLaunchView extends FrameLayout implements TextureView.SurfaceTextu
 
         postDelayed(videoFallback, PREPARE_FALLBACK_MS);
         postDelayed(hardTimeout, MAX_TOTAL_WAIT_MS);
+        preloadMediaPlayer();
+    }
+
+    private void preloadMediaPlayer() {
+        if (closing || videoDone || mediaPlayer != null) return;
+        MediaPlayer mp = new MediaPlayer();
+        mediaPlayer = mp;
+        try (AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.tv_intro)) {
+            if (afd == null) {
+                videoDone = true;
+                tryFinish();
+                return;
+            }
+            mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            mp.setVolume(1.0f, 1.0f);
+            mp.setLooping(false);
+            mp.setOnVideoSizeChangedListener((player, vw, vh) ->
+                applyAspectFit(textureView.getWidth(), textureView.getHeight(), vw, vh));
+            mp.setOnPreparedListener(player -> {
+                if (closing || mediaPlayer != player) {
+                    return;
+                }
+                playerPrepared = true;
+                tryStartPlayback();
+            });
+            mp.setOnCompletionListener(player -> {
+                videoDone = true;
+                tryFinish();
+            });
+            mp.setOnErrorListener((player, what, extra) -> {
+                videoDone = true;
+                tryFinish();
+                return true;
+            });
+            mp.prepareAsync();
+        } catch (Exception ignored) {
+            videoDone = true;
+            tryFinish();
+        }
+    }
+
+    private void tryStartPlayback() {
+        if (closing || videoDone || playbackStarted || !playerPrepared || surface == null || mediaPlayer == null) {
+            return;
+        }
+        try {
+            mediaPlayer.setSurface(surface);
+            applyAspectFit(textureView.getWidth(), textureView.getHeight(),
+                mediaPlayer.getVideoWidth(), mediaPlayer.getVideoHeight());
+            removeCallbacks(videoFallback);
+            postDelayed(videoFallback, PLAYBACK_FALLBACK_MS);
+            playbackStarted = true;
+            mediaPlayer.start();
+        } catch (Exception ignored) {
+            videoDone = true;
+            tryFinish();
+        }
     }
 
     void onHomeReady() {
@@ -133,50 +192,18 @@ final class TvLaunchView extends FrameLayout implements TextureView.SurfaceTextu
 
     @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int width, int height) {
         if (closing || videoDone) return;
-        releasePlayer();
-        surface = new Surface(st);
-        MediaPlayer mp = new MediaPlayer();
-        mediaPlayer = mp;
-        try (AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.tv_intro)) {
-            if (afd == null) {
-                videoDone = true;
-                tryFinish();
-                return;
-            }
-            mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
-            mp.setSurface(surface);
-            mp.setVolume(1.0f, 1.0f);
-            mp.setLooping(false);
-            mp.setOnVideoSizeChangedListener((player, vw, vh) -> applyAspectFit(width, height, vw, vh));
-            mp.setOnPreparedListener(player -> {
-                if (closing) {
-                    releasePlayer();
-                    return;
-                }
-                applyAspectFit(textureView.getWidth(), textureView.getHeight(),
-                    player.getVideoWidth(), player.getVideoHeight());
-                removeCallbacks(videoFallback);
-                postDelayed(videoFallback, PLAYBACK_FALLBACK_MS);
-                player.start();
-            });
-            mp.setOnCompletionListener(player -> {
-                videoDone = true;
-                tryFinish();
-            });
-            mp.setOnErrorListener((player, what, extra) -> {
-                videoDone = true;
-                tryFinish();
-                return true;
-            });
-            mp.prepareAsync();
-        } catch (Exception ignored) {
-            videoDone = true;
-            tryFinish();
+        if (surface != null) {
+            try { surface.release(); } catch (Exception ignored) {}
         }
+        surface = new Surface(st);
+        if (mediaPlayer == null) {
+            preloadMediaPlayer();
+        }
+        tryStartPlayback();
     }
 
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int width, int height) {
-        if (mediaPlayer != null) {
+        if (mediaPlayer != null && playerPrepared) {
             applyAspectFit(width, height, mediaPlayer.getVideoWidth(), mediaPlayer.getVideoHeight());
         }
     }
@@ -191,6 +218,8 @@ final class TvLaunchView extends FrameLayout implements TextureView.SurfaceTextu
     }
 
     private void releasePlayer() {
+        playerPrepared = false;
+        playbackStarted = false;
         MediaPlayer mp = mediaPlayer;
         mediaPlayer = null;
         if (mp != null) {
