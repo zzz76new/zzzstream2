@@ -479,19 +479,24 @@ const SCOPED_HERO_STYLES = `
   display: none;
 }
 
-/* Android TV 720p/1080p fit inside globals.css hero height lock */
+/* Android TV 540p/720p/1080p fit (e.g. FPT Play Box 1920x1080 @320dpi = 960x540 CSS px) */
 html.is-tv .zzz-c3d-column {
-  --c3d-card-w: 158px;
-  --c3d-card-h: 90px;
-  --c3d-radius: 154px;
-  --c3d-stage-h: 148px;
-  width: 48% !important;
+  --c3d-card-w: 146px;
+  --c3d-card-h: 84px;
+  --c3d-radius: 132px;
+  --c3d-stage-h: 128px;
+  order: 2 !important;
+  width: 46% !important;
+  max-width: 46% !important;
+  min-width: 0 !important;
   margin-left: auto !important;
+  overflow: hidden !important;
 }
 
 html.is-tv .zzz-c3d-controls {
   margin-top: 0.25rem;
-  padding: 0.15rem 0.35rem;
+  padding: 0.12rem 0.35rem;
+  gap: 0.35rem;
 }
 
 html.is-tv .zzz-c3d-arrow {

@@ -228,10 +228,11 @@ html.is-tv .streamx-bottom-nav {
 
 html.is-tv .streamx-sidebar {
   display: flex !important;
-  width: 96px !important;
-  padding: 1rem 0.5rem !important;
+  height: 100dvh !important;
+  width: 84px !important;
+  padding: 0.9rem 0.4rem !important;
   align-items: center !important;
-  gap: 1.25rem !important;
+  gap: 1rem !important;
   background-color: #0e0e14 !important;
   border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
@@ -281,8 +282,8 @@ html.is-tv .streamx-sidebar-label {
 }
 
 html.is-tv .streamx-shell {
-  padding-left: 96px !important;
-  padding-bottom: 2.5rem !important;
+  padding-left: 84px !important;
+  padding-bottom: 2rem !important;
 }
 
 /* Drop heavy backdrop blur on TV hardware & align search + theme toggle full-width */
@@ -333,13 +334,13 @@ html.is-tv .zzz-hero-spotlight {
 
 html.is-tv .zzz-hero-frame,
 html.is-tv .zzz-hero-content {
-  min-height: clamp(185px, 29vh, 295px) !important;
-  max-height: clamp(185px, 29vh, 295px) !important;
+  min-height: clamp(220px, 44vh, 295px) !important;
+  max-height: clamp(220px, 44vh, 295px) !important;
 }
 
 html.is-tv .zzz-hero-content {
-  padding: 1rem 1.75rem !important;
-  gap: 1rem !important;
+  padding: 0.85rem 1.35rem !important;
+  gap: 0.75rem !important;
   flex-direction: row !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -347,28 +348,16 @@ html.is-tv .zzz-hero-content {
 
 html.is-tv .zzz-hero-meta {
   order: 1 !important;
-}
-
-html.is-tv .zzz-orbit-wrapper {
-  order: 2 !important;
-  width: 340px !important;
-  max-width: 340px !important;
-  margin-left: auto !important;
-}
-
-html.is-tv .zzz-orbit-stage {
-  --orbit-card-w: 132px;
-  --orbit-card-h: 76px;
-  --orbit-radius: 126px;
-  height: 140px !important;
-}
-
-html.is-tv .zzz-orbit-controls {
-  display: none !important;
+  width: 52% !important;
+  max-width: 52% !important;
+  min-width: 0 !important;
+  flex-shrink: 0 !important;
+  gap: 0.45rem !important;
 }
 
 html.is-tv .zzz-hero-title {
-  font-size: clamp(1.5rem, 2.5vw, 2.5rem) !important;
+  font-size: clamp(1.25rem, 2.4vw, 2.2rem) !important;
+  line-height: 1.15 !important;
 }
 
 /* Horizontal carousels ONLY on Home page; Search page stays a clean multi-row grid */
