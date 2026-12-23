@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import icon from '@/app/icon.png';
 
-const INTRO_KEY = 'streamx:brand-intro:v7';
+const INTRO_KEY = 'streamx:brand-intro:v8';
 const INTRO_DURATION_MS = 3350;
 const INTRO_AUDIO_VOLUME = 1.0;
 const DEPTH_LAYERS = [
@@ -29,6 +29,8 @@ function HomeIntro() {
   const [exiting, setExiting] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioPlayingRef = useRef(false);
+  const unlockedAtRef = useRef<number>(0);
   const startedAtRef = useRef<number>(0);
   const finishTimerRef = useRef<number | undefined>(undefined);
   const doneRef = useRef(false);
@@ -38,6 +40,7 @@ function HomeIntro() {
   }, []);
 
   const stopAudio = useCallback(() => {
+    audioPlayingRef.current = false;
     const audio = audioRef.current;
     if (audio) {
       try {
@@ -108,6 +111,7 @@ function HomeIntro() {
 
     playedInDocument = true;
     doneRef.current = false;
+    audioPlayingRef.current = false;
     startedAtRef.current = performance.now();
     setVisible(true);
 
@@ -125,7 +129,7 @@ function HomeIntro() {
     };
   }, [clearPendingClass, finishNow, stopAudio]);
 
-  // Play synchronized audio automatically alongside the 4D intro
+  // Play synchronized audio at maximum volume alongside the 4D intro
   useEffect(() => {
     if (!visible) return;
     const audio = audioRef.current;
@@ -135,7 +139,7 @@ function HomeIntro() {
     let unlockCleanup: (() => void) | undefined;
 
     const tryWebAudioFallback = async () => {
-      if (cancelled || doneRef.current) return false;
+      if (cancelled || doneRef.current || audioPlayingRef.current) return false;
       const AudioCtx =
         window.AudioContext ||
         (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -154,7 +158,7 @@ function HomeIntro() {
         const resp = await fetch('/intro-sound.mp3');
         if (!resp.ok || cancelled || doneRef.current) return false;
         const buf = await ctx.decodeAudioData(await resp.arrayBuffer());
-        if (cancelled || doneRef.current) return false;
+        if (cancelled || doneRef.current || audioPlayingRef.current) return false;
         const elapsed = Math.max(0, (performance.now() - startedAtRef.current) / 1000);
         if (elapsed >= buf.duration - 0.15) return false;
         const src = ctx.createBufferSource();
@@ -164,6 +168,7 @@ function HomeIntro() {
         src.connect(gain);
         gain.connect(ctx.destination);
         src.start(0, elapsed);
+        audioPlayingRef.current = true;
         return true;
       } catch {
         return false;
@@ -171,7 +176,7 @@ function HomeIntro() {
     };
 
     const startAudio = (syncElapsed: boolean) => {
-      if (cancelled || doneRef.current) return;
+      if (cancelled || doneRef.current || audioPlayingRef.current) return;
       try {
         audio.muted = false;
         audio.volume = INTRO_AUDIO_VOLUME;
@@ -183,35 +188,51 @@ function HomeIntro() {
           }
         }
         const promise = audio.play();
-        if (promise && typeof promise.catch === 'function') {
-          promise.catch(async () => {
-            if (cancelled || doneRef.current) return;
-            const startedViaWebAudio = await tryWebAudioFallback();
-            if (startedViaWebAudio || cancelled || doneRef.current || unlockCleanup) return;
-            // Silent gesture hook if browser autoplay policy requires first user activation
-            const unlock = () => {
-              cleanupUnlock();
-              startAudio(true);
-            };
-            const cleanupUnlock = () => {
-              window.removeEventListener('pointerdown', unlock, true);
-              window.removeEventListener('keydown', unlock, true);
-              unlockCleanup = undefined;
-            };
-            unlockCleanup = cleanupUnlock;
-            window.addEventListener('pointerdown', unlock, { capture: true, once: true });
-            window.addEventListener('keydown', unlock, { capture: true, once: true });
-          });
+        if (promise && typeof promise.then === 'function') {
+          promise
+            .then(() => {
+              if (cancelled) return;
+              audioPlayingRef.current = true;
+            })
+            .catch(async () => {
+              if (cancelled || doneRef.current) return;
+              const startedViaWebAudio = await tryWebAudioFallback();
+              if (startedViaWebAudio || cancelled || doneRef.current || unlockCleanup) return;
+              // Silent gesture unlock if browser autoplay policy blocks sound before first interaction
+              const unlock = () => {
+                unlockedAtRef.current = performance.now();
+                cleanupUnlock();
+                startAudio(true);
+              };
+              const cleanupUnlock = () => {
+                window.removeEventListener('pointerdown', unlock, true);
+                window.removeEventListener('touchstart', unlock, true);
+                window.removeEventListener('keydown', unlock, true);
+                unlockCleanup = undefined;
+              };
+              unlockCleanup = cleanupUnlock;
+              window.addEventListener('pointerdown', unlock, { capture: true, once: true });
+              window.addEventListener('touchstart', unlock, { capture: true, once: true });
+              window.addEventListener('keydown', unlock, { capture: true, once: true });
+            });
         }
       } catch {
         // Keep visual intro smooth if audio fails.
       }
     };
 
+    const onCanPlay = () => {
+      if (!audioPlayingRef.current && audio.paused) {
+        startAudio(true);
+      }
+    };
+    audio.addEventListener('canplay', onCanPlay, { once: true });
+
     startAudio(false);
 
     return () => {
       cancelled = true;
+      audio.removeEventListener('canplay', onCanPlay);
       unlockCleanup?.();
     };
   }, [visible]);
@@ -219,7 +240,13 @@ function HomeIntro() {
   useEffect(() => {
     if (!visible) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
+      if (event.key === 'Escape') {
+        dismiss();
+      } else if (
+        (event.key === 'Enter' || event.key === ' ') &&
+        audioPlayingRef.current &&
+        performance.now() - unlockedAtRef.current >= 400
+      ) {
         dismiss();
       }
     };
@@ -234,7 +261,11 @@ function HomeIntro() {
       aria-hidden="true"
       className="streamx-intro"
       data-exiting={exiting ? 'true' : undefined}
-      onClick={dismiss}
+      onClick={() => {
+        // Do not immediately close intro if this click just unlocked blocked audio
+        if (!audioPlayingRef.current || performance.now() - unlockedAtRef.current < 450) return;
+        dismiss();
+      }}
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget && !doneRef.current) {
           finishNow();

@@ -23,7 +23,7 @@ export default function Sidebar() {
       <nav aria-label="Điều hướng chính" className="streamx-sidebar-nav space-y-1.5">
         {items.map(({ name, href, icon: Icon }) => (
           <Link key={href} href={href} title={name} aria-label={name} aria-current={pathname === href ? 'page' : undefined}
-            className="streamx-sidebar-link flex min-h-11 items-center gap-3 rounded-xl border-2 border-transparent px-3.5 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] aria-[current=page]:border-[var(--accent)] aria-[current=page]:bg-transparent aria-[current=page]:text-[var(--accent-soft-text)]">
+            className="streamx-sidebar-link flex min-h-11 items-center gap-3 rounded-xl border-[3px] border-transparent px-3.5 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] aria-[current=page]:border-[var(--accent)] aria-[current=page]:bg-transparent aria-[current=page]:text-[var(--text-primary)]">
             <Icon className="streamx-sidebar-icon size-5 shrink-0" aria-hidden="true" />
             <span className="streamx-sidebar-label">{name}</span>
           </Link>
