@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 // Use the tag only as data, never as part of a shell command.
-export function releaseVersion(tag = process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME || 'v0.2.5') {
+export function releaseVersion(tag = process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME || 'v0.2.9') {
   const match = /^v(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})(?:-([0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*))?$/.exec(tag);
   if (!match) throw new Error('Release tag must look like v1.2.3 or v1.2.3-beta.1');
   const [, major, minor, patch] = match;

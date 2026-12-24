@@ -11,7 +11,7 @@ function secret() {
 }
 
 function validId(id: string) {
-  return idPattern.test(id) && (process.env.STREAMX_LOGIN_IDS ?? '').split(',').some(value => value.trim() === id);
+  return idPattern.test(id);
 }
 
 function signature(value: string) {
