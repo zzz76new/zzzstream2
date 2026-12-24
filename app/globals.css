@@ -1025,8 +1025,11 @@ body {
   border-radius: 0;
 }
 
-.streamx-player:fullscreen[data-controls="false"]:not(:has(:focus-visible)),
-.streamx-player:fullscreen[data-controls="false"]:not(:has(:focus-visible)) .streamx-player-video { cursor: none; }
+.streamx-player:fullscreen[data-controls="false"],
+.streamx-player:fullscreen[data-controls="false"] .streamx-player-video { cursor: none; }
+
+html.is-tv .streamx-player:fullscreen[data-controls="false"]:has(:focus-visible),
+html.is-tv .streamx-player:fullscreen[data-controls="false"]:has(:focus-visible) .streamx-player-video { cursor: auto; }
 
 .streamx-playback-heading,
 .streamx-playback-controls,
@@ -1063,14 +1066,23 @@ body {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.76) 45%, rgba(0, 0, 0, 0.45) 74%, transparent);
 }
 
-.streamx-player[data-controls="false"]:not(:has(:focus-visible)) .streamx-playback-controls,
-.streamx-player[data-controls="false"]:not(:has(:focus-visible)) .streamx-playback-heading,
-.streamx-player[data-controls="false"]:not(:has(:focus-visible)) .streamx-playback-center {
+.streamx-player[data-controls="false"] .streamx-playback-controls,
+.streamx-player[data-controls="false"] .streamx-playback-heading,
+.streamx-player[data-controls="false"] .streamx-playback-center {
   opacity: 0;
   pointer-events: none;
 }
 
-.streamx-player[data-controls="false"]:not(:has(:focus-visible)) .streamx-playback-controls { transform: translateY(6px); }
+.streamx-player[data-controls="false"] .streamx-playback-controls { transform: translateY(6px); }
+
+html.is-tv .streamx-player[data-controls="false"]:has(:focus-visible) .streamx-playback-controls,
+html.is-tv .streamx-player[data-controls="false"]:has(:focus-visible) .streamx-playback-heading,
+html.is-tv .streamx-player[data-controls="false"]:has(:focus-visible) .streamx-playback-center {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+html.is-tv .streamx-player[data-controls="false"]:has(:focus-visible) .streamx-playback-controls { transform: none; }
 
 .streamx-seek {
   position: relative;
@@ -1425,7 +1437,8 @@ html.is-tv .streamx-player :is(button, a, select, .streamx-volume input):focus-v
   pointer-events: auto;
 }
 
-.streamx-player[data-controls="false"]:not(:has(:focus-visible)) .streamx-playback-heading a { pointer-events: none; }
+.streamx-player[data-controls="false"] .streamx-playback-heading a { pointer-events: none; }
+html.is-tv .streamx-player[data-controls="false"]:has(:focus-visible) .streamx-playback-heading a { pointer-events: auto; }
 .streamx-playback-heading a svg { width: 20px; height: 20px; }
 .streamx-playback-heading span { min-width: 0; }
 

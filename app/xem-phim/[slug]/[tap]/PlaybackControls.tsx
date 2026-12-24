@@ -94,6 +94,7 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
   const feedbackTimer = useRef<number | undefined>(undefined);
   const seekTimer = useRef<number | undefined>(undefined);
   const lastActivity = useRef(0);
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
   const feedbackId = useRef(0);
   const pressed = useRef<Tap | null>(null);
   const pendingTap = useRef<Tap | null>(null);
@@ -121,6 +122,14 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
     }
   }, [videoRef]);
 
+  const scheduleIdle = useCallback(() => {
+    if (idleTimer.current !== undefined) return;
+    const video = videoRef.current;
+    if (!video || video.paused || video.ended) return;
+    lastActivity.current = Date.now();
+    idleTimer.current = window.setTimeout(checkIdle, idleDelay);
+  }, [videoRef, checkIdle]);
+
   const reveal = useCallback(() => {
     lastActivity.current = Date.now();
     setActive(true);
@@ -135,6 +144,10 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
     const play = () => {
       reveal();
       sync();
+    };
+    const playing = () => {
+      scheduleIdle();
+      ready();
     };
     const complete = () => {
       window.clearTimeout(seekTimer.current);
@@ -160,13 +173,15 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
 
     for (const event of events) video.addEventListener(event, sync);
     for (const event of ['waiting', 'stalled']) video.addEventListener(event, waiting);
-    for (const event of ['canplay', 'playing', 'pause', 'ended', 'emptied', 'error']) video.addEventListener(event, ready);
+    for (const event of ['canplay', 'pause', 'ended', 'emptied', 'error']) video.addEventListener(event, ready);
     for (const tracks of nativeTracks) for (const event of trackEvents) tracks?.addEventListener(event, sync);
     video.addEventListener('play', play);
+    video.addEventListener('playing', playing);
     video.addEventListener('seeked', complete);
     video.addEventListener('webkitbeginfullscreen', beginNativeFullscreen);
     video.addEventListener('webkitendfullscreen', endNativeFullscreen);
     document.addEventListener('fullscreenchange', syncFullscreen);
+    if (!video.paused && !video.ended) scheduleIdle();
     return () => {
       for (const timer of [idleTimer, tapTimer, feedbackTimer, seekTimer]) {
         window.clearTimeout(timer.current);
@@ -175,16 +190,17 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
       pressed.current = pendingTap.current = null;
       for (const event of events) video.removeEventListener(event, sync);
       for (const event of ['waiting', 'stalled']) video.removeEventListener(event, waiting);
-      for (const event of ['canplay', 'playing', 'pause', 'ended', 'emptied', 'error']) video.removeEventListener(event, ready);
+      for (const event of ['canplay', 'pause', 'ended', 'emptied', 'error']) video.removeEventListener(event, ready);
       for (const tracks of nativeTracks) for (const event of trackEvents) tracks?.removeEventListener(event, sync);
       video.removeEventListener('play', play);
+      video.removeEventListener('playing', playing);
       video.removeEventListener('seeked', complete);
       video.removeEventListener('webkitbeginfullscreen', beginNativeFullscreen);
       video.removeEventListener('webkitendfullscreen', endNativeFullscreen);
       document.removeEventListener('fullscreenchange', syncFullscreen);
       releaseOrientation();
     };
-  }, [videoRef, frameRef, reveal]);
+  }, [videoRef, frameRef, reveal, scheduleIdle]);
 
   function showFeedback(text: string, action?: Feedback['action']) {
     window.clearTimeout(feedbackTimer.current);
@@ -491,7 +507,7 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const visible = active || media.paused || dragging || settingsOpen || Boolean(sponsorLabel);
+  const visible = active || media.paused || dragging || settingsOpen || Boolean(sponsorLabel && !autoSkipSponsor);
   const time = Math.min(media.duration || media.time, Math.max(0, media.time));
   const playLabel = media.paused ? 'Phát' : 'Tạm dừng';
   const FeedbackIcon = feedback?.action ? feedbackIcons[feedback.action] : null;
@@ -499,8 +515,13 @@ export default function PlaybackControls({ videoRef, frameRef, onManualSeek, tit
   return (
     <div ref={frameRef} className="streamx-player" role="region" aria-label={'Trình phát ' + title} tabIndex={0}
       data-controls={visible} data-fullscreen={fullscreen} data-action-feedback={Boolean(FeedbackIcon)} onKeyDown={handleKey} onFocusCapture={reveal}
-      onBlurCapture={(event) => { if (event.target.matches(':focus-visible')) reveal(); }}
-      onPointerMove={(event) => { if (event.pointerType === 'mouse') reveal(); }}
+      onPointerMove={(event) => {
+        if (event.pointerType !== 'mouse') return;
+        const prev = lastPointer.current;
+        if (prev && Math.abs(event.clientX - prev.x) < 1 && Math.abs(event.clientY - prev.y) < 1) return;
+        lastPointer.current = { x: event.clientX, y: event.clientY };
+        reveal();
+      }}
       onPointerDown={startTap} onPointerUp={finishTap} onPointerCancel={() => { pressed.current = null; }}>
       {children}
       <div className="streamx-playback-heading">
