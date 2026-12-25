@@ -30,7 +30,7 @@ const REPO = 'zzz76new/zzzstream2';
 const CACHE_HEADERS = { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1800' };
 
 function normalizeVersion(tag: string): string {
-  return tag.replace(/^tv-/, '').replace(/^v/i, '').trim();
+  return tag.replace(/^(tv|mobile)-/, '').replace(/^v/i, '').trim();
 }
 
 function computeVersionCode(tag: string, body?: string): number {

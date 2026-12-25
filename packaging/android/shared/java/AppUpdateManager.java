@@ -254,6 +254,7 @@ final class AppUpdateManager {
     private static String normalizeVersion(String tag) {
         String clean = tag.trim();
         if (clean.startsWith("tv-")) clean = clean.substring(3);
+        else if (clean.startsWith("mobile-")) clean = clean.substring(7);
         if (clean.startsWith("v") || clean.startsWith("V")) clean = clean.substring(1);
         return clean.trim();
     }

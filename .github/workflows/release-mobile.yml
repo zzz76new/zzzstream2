@@ -28,7 +28,9 @@ jobs:
         run: |
           TAG="${RAW_TAG#mobile-}"
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
-          echo "Using RELEASE_TAG=$TAG"
+          CODE="$(node -e "import('./packaging/release-version.mjs').then(m => console.log(m.releaseVersion('$TAG').code))")"
+          echo "RELEASE_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "Using RELEASE_TAG=$TAG (versionCode=$CODE)"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -128,6 +130,7 @@ jobs:
         with:
           name: ZzzStream ${{ env.RELEASE_TAG }} (Android Mobile)
           body: |
+            <!-- versionCode: ${{ env.RELEASE_VERSION_CODE }} -->
             ## Bản cài đặt Android Mobile
 
             | Thiết bị | File tải về | Ghi chú |
