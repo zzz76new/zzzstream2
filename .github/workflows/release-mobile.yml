@@ -1,0 +1,144 @@
+name: Build & Release ZzzStream Android Mobile APK
+
+on:
+  push:
+    tags:
+      - 'mobile-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Phiên bản Mobile (dạng mobile-v0.2.10)'
+        required: false
+        default: 'mobile-v0.2.10'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-mobile:
+    name: Đóng gói & phát hành Android Mobile (.apk)
+    runs-on: ubuntu-latest
+    env:
+      RAW_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Resolve release version tag
+        run: |
+          TAG="${RAW_TAG#mobile-}"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "Using RELEASE_TAG=$TAG"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          fi
+
+      - name: Install Capacitor dependencies
+        working-directory: packaging/android
+        run: npm install --no-audit --no-fund
+
+      - name: Build Android Mobile APK
+        working-directory: packaging/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          assets="$(realpath -m ../../release-assets)"
+          mkdir -p "$assets"
+          log="$(mktemp)"
+          keystore="$(mktemp)"
+          trap 'rm -f "$log" "$keystore"' EXIT
+
+          gradle_args=(assembleDebug)
+          variant=debug
+          if [[ -n "${KEYSTORE_B64:-}${KEYSTORE_PASS:-}${KEY_ALIAS:-}${KEY_PASS:-}" ]]; then
+            : "${KEYSTORE_B64:?}" "${KEYSTORE_PASS:?}" "${KEY_ALIAS:?}" "${KEY_PASS:?}"
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
+            gradle_args=(
+              assembleRelease
+              "-Pandroid.injected.signing.store.file=$keystore"
+              "-Pandroid.injected.signing.store.password=$KEYSTORE_PASS"
+              "-Pandroid.injected.signing.key.alias=$KEY_ALIAS"
+              "-Pandroid.injected.signing.key.password=$KEY_PASS"
+            )
+            variant=release
+          else
+            echo "::warning::Android signing secrets are absent. This run uses the runner's debug key."
+          fi
+
+          node prepare.mjs --target=mobile
+          chmod +x android/gradlew
+
+          for delay in 15 45 0; do
+            if (cd android && ./gradlew "${gradle_args[@]}") 2>&1 | tee "$log"; then
+              break
+            fi
+            if [[ "$delay" == 0 ]] || ! grep -Eq 'repo\.maven\.apache\.org|repo1\.maven\.org' "$log" ||
+              ! grep -q 'status code 429' "$log"; then
+              exit 1
+            fi
+            echo "Maven Central rate-limited Gradle; retrying in ${delay}s."
+            sleep "$delay"
+          done
+
+          apk="android/app/build/outputs/apk/$variant/app-$variant.apk"
+          aapt="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
+          manifest="$("$aapt" dump badging "$apk")"
+          if ! grep -Fq "package: name='vn.zzzstream.mobile' " <<< "$manifest"; then
+            echo "Unexpected application ID in $apk; expected vn.zzzstream.mobile."
+            exit 1
+          fi
+          cp "$apk" "$assets/ZzzStream-$RELEASE_TAG-Mobile-DienThoai.apk"
+
+      - name: Upload Android Mobile APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-Mobile-APK
+          path: release-assets/*-Mobile-DienThoai.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (Android Mobile)
+        if: startsWith(github.ref, 'refs/tags/mobile-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ZzzStream ${{ env.RELEASE_TAG }} (Android Mobile)
+          body: |
+            ## Bản cài đặt Android Mobile
+
+            | Thiết bị | File tải về | Ghi chú |
+            | --- | --- | --- |
+            | 📱 **Android Mobile** | `ZzzStream-${{ env.RELEASE_TAG }}-Mobile-DienThoai.apk` | `vn.zzzstream.mobile` · Hỗ trợ mở camera quét QR ghép nối TV ngay trong app |
+
+            ### Cập nhật nổi bật (từ v0.2.6 đến ${{ env.RELEASE_TAG }})
+            - Quét mã QR ghép nối TV ngay trong app Mobile (cấp quyền camera trực tiếp) và hỗ trợ đăng nhập mọi ID 4 số (0000–9999).
+            - Đồng nhất giao diện Đen–Đỏ, bỏ hẳn màu hồng/neon, làm đậm viền và thêm intro kèm âm thanh.
+            - Trình phát web tự ẩn thanh tiêu đề/điều khiển khi xem phim, giữ tự bỏ qua nhà tài trợ và đồng bộ lịch sử xem.
+            - Ký keystore cố định từ v0.2.8/v0.2.9 để các bản sau cài đè mượt mà, giữ nguyên đăng nhập và lịch sử.
+
+            > Chỉ build riêng bản Android Mobile — giữ nguyên bản Android TV v0.2.9.
+          files: release-assets/*-Mobile-DienThoai.apk
