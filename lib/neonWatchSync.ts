@@ -106,3 +106,5 @@ export async function neonWatchSync(databaseUrl: string, key: string, action: 'r
   if (!result.length) return null;
   return JSON.parse(result[0].payload) as { clearAt: number; entries: SyncEntry[] };
 }
+
+export { query as neonQuery };

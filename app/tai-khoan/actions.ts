@@ -1,5 +1,6 @@
 'use server';
 
+import { approvePair } from '@/lib/pair';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
@@ -48,6 +49,8 @@ export async function login(form: FormData) {
   const options = persistentCookieOptions();
   jar.set(sessionCookie, session, { ...options, httpOnly: true });
   jar.set(accountCookie, id, options);
+  const code = String(form.get('pair') ?? '');
+  if (/^[A-Z2-9]{6}$/.test(code)) redirect('/tai-khoan?pair=' + code);
   redirect('/');
 }
 
@@ -56,4 +59,12 @@ export async function logout() {
   jar.delete(sessionCookie);
   jar.delete(accountCookie);
   redirect('/');
+}
+
+export async function approve(form: FormData) {
+  const account = await currentAccount();
+  if (!account) redirect('/tai-khoan');
+  const code = String(form.get('code') ?? '').trim().toUpperCase();
+  const ok = await approvePair(code, account).catch(() => false);
+  redirect('/tai-khoan?result=' + (ok ? 'ok' : 'error'));
 }

@@ -1,15 +1,17 @@
+import AccountLoginForm from './AccountLoginForm';
 import { currentAccount } from '@/lib/account';
-import { login, logout } from './actions';
+import { login, logout, approve } from './actions';
 import { LogoutButton, SyncStatusBadge } from './AccountControls';
 
 const buttonStyle = 'min-h-12 w-full rounded-xl bg-[var(--accent-solid)] px-4 font-semibold text-white transition-colors hover:bg-[var(--accent-solid-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] lg:min-h-11 lg:w-auto';
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ loi?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ loi?: string; pair?: string; result?: string }> }) {
   const [id, query] = await Promise.all([currentAccount(), searchParams]);
   return (
     <main className="mx-auto w-full min-w-0 max-w-md space-y-4 px-[var(--safe-page-gutter)] py-5 sm:p-8">
       <h1 className="text-2xl font-bold">{id ? 'Tài khoản' : 'Đăng nhập'}</h1>
       {id ? (
+        <>
         <form action={logout} className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-6">
           <p className="flex flex-wrap items-baseline justify-between gap-2">
             <span>ID login</span>
@@ -21,8 +23,20 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <SyncStatusBadge />
           <LogoutButton className={buttonStyle} />
         </form>
+        <form action={approve} className="space-y-3 rounded-2xl border border-[var(--border-subtle)] p-5">
+          <label htmlFor="code" className="font-semibold">Ghép nối TV</label>
+          <p>Chỉ xác nhận nếu mã trùng với mã trên TV của bạn. TV sẽ đăng nhập vào tài khoản này.</p>
+          <input id="code" name="code" required pattern="[a-zA-Z2-9]{6}" maxLength={6}
+            defaultValue={typeof query.pair === 'string' ? query.pair.slice(0,6) : ''}
+            className="w-full rounded-xl border bg-transparent p-3 uppercase" placeholder="Mã 6 ký tự" />
+          <button className={buttonStyle}>Xác nhận ghép nối</button>
+          {query.result && <p role="status">{query.result === 'ok' ? 'Đã xác nhận ghép nối.' : 'Không thể xác nhận. Hãy kiểm tra mã và thử lại.'}</p>}
+        </form>
+        </>
       ) : (
+        <AccountLoginForm>
         <form action={login} className="min-w-0 space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-6">
+          {query.pair && <><p>Đăng nhập để xác nhận ghép nối TV.</p><input type="hidden" name="pair" value={query.pair} /></>}
           <label htmlFor="login-id" className="block font-semibold">ID login</label>
           <input
             id="login-id"
@@ -47,6 +61,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             Bạn chỉ cần nhập ID một lần — app tự động ghi nhớ khi thoát và mở lại.
           </p>
         </form>
+        </AccountLoginForm>
       )}
     </main>
   );
