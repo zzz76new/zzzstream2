@@ -1,4 +1,5 @@
 import AccountLoginForm from './AccountLoginForm';
+import QrPairForm from './QrPairForm';
 import { currentAccount } from '@/lib/account';
 import { login, logout, approve } from './actions';
 import { LogoutButton, SyncStatusBadge } from './AccountControls';
@@ -23,15 +24,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <SyncStatusBadge />
           <LogoutButton className={buttonStyle} />
         </form>
-        <form action={approve} className="space-y-3 rounded-2xl border border-[var(--border-subtle)] p-5">
-          <label htmlFor="code" className="font-semibold">Ghép nối TV</label>
-          <p>Chỉ xác nhận nếu mã trùng với mã trên TV của bạn. TV sẽ đăng nhập vào tài khoản này.</p>
-          <input id="code" name="code" required pattern="[a-zA-Z2-9]{6}" maxLength={6}
-            defaultValue={typeof query.pair === 'string' ? query.pair.slice(0,6) : ''}
-            className="w-full rounded-xl border bg-transparent p-3 uppercase" placeholder="Mã 6 ký tự" />
-          <button className={buttonStyle}>Xác nhận ghép nối</button>
-          {query.result && <p role="status">{query.result === 'ok' ? 'Đã xác nhận ghép nối.' : 'Không thể xác nhận. Hãy kiểm tra mã và thử lại.'}</p>}
-        </form>
+        <QrPairForm
+          action={approve}
+          initialCode={typeof query.pair === 'string' ? query.pair.slice(0, 6) : ''}
+          result={query.result}
+          buttonClassName={buttonStyle}
+        />
         </>
       ) : (
         <AccountLoginForm>
