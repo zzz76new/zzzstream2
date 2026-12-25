@@ -19,6 +19,7 @@ import {
   updateAccountPin,
   verifyAccountPin,
 } from '@/lib/accountPin';
+import { isAccountBlocked, recordAccountLogin } from '@/lib/accountRegistry';
 import { neonWatchSync } from '@/lib/neonWatchSync';
 
 let bucket = -1;
@@ -76,6 +77,11 @@ export async function login(form: FormData) {
     redirect(loginErrorUrl('doi', id, pairCode));
   }
 
+  const blocked = await isAccountBlocked(id).catch(() => false);
+  if (blocked) {
+    redirect(loginErrorUrl('khoa', id, pairCode));
+  }
+
   let hasPin = false;
   try {
     hasPin = await hasAccountPin(id);
@@ -104,6 +110,8 @@ export async function login(form: FormData) {
   const session = issueSession(id);
   if (!session) redirect(loginErrorUrl('id', undefined, pairCode));
 
+  await recordAccountLogin(id).catch(() => undefined);
+
   const jar = await cookies();
   const options = persistentCookieOptions();
   jar.set(sessionCookie, session, { ...options, httpOnly: true });
@@ -122,6 +130,7 @@ export async function logout() {
 export async function approve(form: FormData) {
   const account = await currentAccount();
   if (!account) redirect('/tai-khoan');
+  if (await isAccountBlocked(account).catch(() => false)) redirect('/tai-khoan?result=error');
   const code = String(form.get('code') ?? '').trim().toUpperCase();
   const ok = await approvePair(code, account).catch(() => false);
   redirect('/tai-khoan?result=' + (ok ? 'ok' : 'error'));

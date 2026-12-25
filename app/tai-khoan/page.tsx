@@ -19,6 +19,8 @@ function loginErrorMessage(loi?: string) {
       return 'Mã PIN không đúng. Vui lòng thử lại.';
     case 'pin-dinh-dang':
       return 'Mã PIN phải gồm 4–6 chữ số.';
+    case 'khoa':
+      return 'ID login này đã bị quản trị viên khóa.';
     default:
       return 'ID login không hợp lệ.';
   }
