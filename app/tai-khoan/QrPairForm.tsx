@@ -219,6 +219,9 @@ export default function QrPairForm({
     setScanning(true);
   }
 
+  // Pairing confirmation belongs strictly on phones/desktops; hide the entire card on Android TV.
+  if (isTv) return null;
+
   return (
     <form action={action} className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <label htmlFor="code" className="block font-semibold">Ghép nối TV</label>
